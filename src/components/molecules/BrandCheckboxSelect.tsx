@@ -7,10 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { usePortfolioSelectionStore } from '@/lib/prototype/customers';
 
-const BRANDS = [
-  { id: 'ather', name: 'Ather' },
-  { id: 'hero-vida', name: 'Hero Vida' },
-] as const;
+const BRANDS = [{ id: 'ather', name: 'Hero Vida' }] as const;
 
 export function BrandCheckboxSelect() {
   const brandIds = usePortfolioSelectionStore((state) => state.brandIds);
@@ -27,9 +24,9 @@ export function BrandCheckboxSelect() {
     setBrandIds(BRANDS.map((brand) => brand.id).filter((brandId) => next.includes(brandId)));
   };
 
-  const label = BRANDS.filter((brand) => selected.includes(brand.id))
-    .map((brand) => brand.name)
-    .join(' + ');
+  const label = [...new Set(BRANDS.filter((brand) => selected.includes(brand.id)).map((brand) => brand.name))].join(
+    ' + ',
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

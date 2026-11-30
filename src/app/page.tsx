@@ -11,7 +11,6 @@ import { Loader } from 'lucide-react';
 import { FallbackState } from '@/components/templates/FallbackState';
 import { FINANCIAL_SIMULATOR_ENABLED } from '@/features/financial-workspace/config';
 import { FinancialSimulatorEntry } from '@/features/financial-workspace/entry';
-import { PrototypeLogin } from '@/components/templates/PrototypeLogin';
 import { PROTOTYPE_MODE } from '@/lib/prototype/session';
 
 export default function HomePage() {
@@ -19,7 +18,7 @@ export default function HomePage() {
 }
 
 function LiveHomePage() {
-  const { isAuthenticated, isLoading: isAuthLoading, completePrototypeSignIn } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { isPermissionsLoading, permissionsIsReady, partnerId, hasNoData, hasError } =
     usePartnerConfig();
   const { showLoader, hideLoader } = useGlobalLoaderStore();
@@ -44,10 +43,6 @@ function LiveHomePage() {
 
     return () => clearTimeout(timeout);
   }, [isAuthenticated, isAuthLoading, showLoader, hideLoader]);
-
-  if (!isAuthLoading && !isAuthenticated && PROTOTYPE_MODE) {
-    return <PrototypeLogin onSignIn={completePrototypeSignIn} />;
-  }
 
   if (isAuthenticated && !isAuthLoading && !isPermissionsLoading && (hasNoData || hasError)) {
     return <FallbackState message={GLOBAL_LOADER_MESSAGES.TROUBLE_LOADING_STATUS} />;

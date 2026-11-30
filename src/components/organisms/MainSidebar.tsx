@@ -106,7 +106,7 @@ export function Sidebar() {
       ? getPrototypeFirstName(userProfile.email)
       : (userProfile?.firstName ?? '')
     : `${userProfile?.firstName ?? ''} ${userProfile?.lastName ?? ''}`.trim();
-  const userEmail = userProfile?.email || '--';
+  const userEmail = PROTOTYPE_MODE ? '' : userProfile?.email || '--';
 
   return (
     <aside className="w-64 shrink-0 pb-6 pt-4 md:flex md:flex-col">

@@ -64,7 +64,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-10490',
     customer: 'Rahul Menon',
-    vehicle: 'Ather 450X',
+    vehicle: 'Hero Vida 450X',
     registration: 'KA03AB2190',
     raisedOn: '16 Nov',
     status: 'ACKO needs documents',
@@ -73,7 +73,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-10476',
     customer: 'Sneha Reddy',
-    vehicle: 'Ather Rizta',
+    vehicle: 'Hero Vida Rizta',
     registration: 'TS09PQ2281',
     raisedOn: '15 Nov',
     status: 'ACKO needs documents',
@@ -82,7 +82,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-10455',
     customer: 'Anita Rao',
-    vehicle: 'Ather 450X',
+    vehicle: 'Hero Vida 450X',
     registration: 'KA05CD4412',
     raisedOn: '12 Nov',
     status: 'Approved · invoice due',
@@ -164,7 +164,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
       {
         id: 'claim-document',
-        label: 'Ather claim document',
+        label: 'Hero Vida claim document',
         date: '26 Sep 2026',
         note: 'Dealership claim form.',
         status: 'Under evaluation',
@@ -277,7 +277,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
       {
         id: 'claim-document',
-        label: 'Ather claim document',
+        label: 'Hero Vida claim document',
         date: '14 Oct 2026',
         note: 'Approved for battery replacement.',
         status: 'Approved',
@@ -327,7 +327,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
       {
         id: 'claim-document',
-        label: 'Ather claim document',
+        label: 'Hero Vida claim document',
         date: '16 Nov 2026',
         note: 'Uploaded by the dealership.',
         status: 'Under evaluation',
@@ -357,7 +357,7 @@ const STORIES: Record<string, ClaimStory> = {
       requestedDocument(
         'diagnostic',
         'diagnostic_report',
-        'The diagnostic file for job card RJC4B07542502466077 cannot be read. Upload the BMS log from the Ather tool, not a photo of the laptop screen.',
+        'The diagnostic file for job card RJC4B07542502466077 cannot be read. Upload the BMS log from the Hero Vida tool, not a photo of the laptop screen.',
       ),
     ],
   },
@@ -432,7 +432,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
       {
         id: 'claim-document',
-        label: 'Ather claim document',
+        label: 'Hero Vida claim document',
         date: '12 Nov 2026',
         note: 'Approved with the claim.',
         status: 'Approved',
@@ -480,7 +480,7 @@ const FALLBACK_DOCUMENTS: DocumentSeed[] = [
   },
   {
     id: 'claim-document',
-    label: 'Ather claim document',
+    label: 'Hero Vida claim document',
     date: 'Raised with the claim',
     note: 'Uploaded by the dealership.',
     status: 'Under evaluation',

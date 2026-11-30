@@ -10,7 +10,13 @@ import {
   extractAuthCodeFromUrl,
 } from '@/lib/utils/auth';
 import { resetSessionExpiredHandling } from '@/lib/services/axios-client';
-import { clearPrototypeSession, signInPrototype } from '@/lib/prototype/session';
+import {
+  clearPrototypeSession,
+  DEFAULT_PROTOTYPE_EMAIL,
+  getPrototypeEmail,
+  PROTOTYPE_MODE,
+  signInPrototype,
+} from '@/lib/prototype/session';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -32,6 +38,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     const checkStatus = () => {
       try {
+        if (PROTOTYPE_MODE) {
+          const storedEmail = getPrototypeEmail();
+          if (!checkAuthStatus() || !storedEmail) {
+            signInPrototype(storedEmail || DEFAULT_PROTOTYPE_EMAIL);
+          }
+          resetSessionExpiredHandling();
+          setIsAuthenticated(true);
+          return;
+        }
+
         const hasToken = checkAuthStatus();
         setIsAuthenticated(hasToken);
       } catch (err) {

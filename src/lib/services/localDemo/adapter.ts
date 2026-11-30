@@ -1,7 +1,7 @@
 import { readLegacyContext } from '@/features/financial-workspace/legacy-context';
 import { AxiosHeaders, type AxiosAdapter } from 'axios';
 import { PERMISSIONS } from '@/lib/constants/auth.constants';
-import { getPrototypeEmail, getPrototypeFirstName } from '@/lib/prototype/session';
+import { DEFAULT_PROTOTYPE_EMAIL, getPrototypeEmail, getPrototypeFirstName } from '@/lib/prototype/session';
 import { PROTOTYPE_DEALERSHIPS } from '@/lib/prototype/dealerships';
 
 const dealerships = PROTOTYPE_DEALERSHIPS;
@@ -364,7 +364,7 @@ export const localDemoAdapter: AxiosAdapter = async (config) => {
     });
   }
   if (path === '/user/profile' || path.endsWith('/user/profile')) {
-    const email = getPrototypeEmail() || 'demo@example.test';
+    const email = getPrototypeEmail() || DEFAULT_PROTOTYPE_EMAIL;
     return respond(config, {
       id: 'local-demo-user',
       enabled: true,

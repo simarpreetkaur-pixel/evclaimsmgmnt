@@ -8,6 +8,9 @@ const PROTOTYPE_TOKEN = 'prototype';
 /** Local preview only. Production stays on the real sign-in flow. */
 export const PROTOTYPE_MODE = process.env.NEXT_PUBLIC_PROTOTYPE === 'true';
 
+/** Dealership ops. The prototype opens as this person, with no sign-in screen. */
+export const DEFAULT_PROTOTYPE_EMAIL = 'mesimarpreet@gmail.com';
+
 const cookieOptions = {
   expires: 7,
   sameSite: 'lax' as const,
@@ -43,7 +46,7 @@ export function getPrototypeEmail(): string {
 
 const PROTOTYPE_DISPLAY_NAMES: Record<string, string> = {
   salil: 'Salil',
-  mesimarpreet: 'Simarpreet',
+  mesimarpreet: 'User profile',
   nikhil: 'Nikhil',
   priya: 'Priya',
 };
@@ -58,7 +61,7 @@ export const PROTOTYPE_PERSONAS: Array<{
 }> = [
   { id: 'super', email: 'salil@gmail.com', name: 'Salil', title: 'Super profile' },
   { id: 'owner', email: 'nikhil@gmail.com', name: 'Nikhil', title: 'Dealership owner' },
-  { id: 'ops', email: 'mesimarpreet@gmail.com', name: 'Simarpreet', title: 'Dealership ops' },
+  { id: 'ops', email: 'mesimarpreet@gmail.com', name: 'User profile', title: 'Dealership ops' },
   { id: 'kam', email: 'priya@gmail.com', name: 'Priya', title: 'KAM' },
 ];
 

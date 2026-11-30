@@ -1,11 +1,11 @@
 /** Demo dealerships served by the local prototype adapter. */
 export const PROTOTYPE_DEALERSHIPS = [
-  { id: 'ather_indiranagar', display_name: 'Ather Indiranagar' },
-  { id: 'ather_koramangala', display_name: 'Ather Koramangala' },
-  { id: 'ather_andheri_west', display_name: 'Ather Andheri West' },
-  { id: 'ather_whitefield', display_name: 'Ather Whitefield' },
-  { id: 'ather_hsr', display_name: 'Ather HSR Layout' },
-  { id: 'ather_jayanagar', display_name: 'Ather Jayanagar' },
+  { id: 'ather_indiranagar', display_name: 'Hero Vida Indiranagar' },
+  { id: 'ather_koramangala', display_name: 'Hero Vida Koramangala' },
+  { id: 'ather_andheri_west', display_name: 'Hero Vida Andheri West' },
+  { id: 'ather_whitefield', display_name: 'Hero Vida Whitefield' },
+  { id: 'ather_hsr', display_name: 'Hero Vida HSR Layout' },
+  { id: 'ather_jayanagar', display_name: 'Hero Vida Jayanagar' },
   { id: 'hero_vida_connaught_place', display_name: 'Hero Vida Connaught Place' },
   { id: 'hero_vida_whitefield', display_name: 'Hero Vida Whitefield' },
   { id: 'hero_vida_banjara_hills', display_name: 'Hero Vida Banjara Hills' },

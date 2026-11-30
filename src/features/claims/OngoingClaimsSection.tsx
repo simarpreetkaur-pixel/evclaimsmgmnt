@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Search, X } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -46,47 +48,104 @@ const CLAIM_TABS: { id: ClaimBucket | 'open'; label: string }[] = [
   { id: 'closed', label: 'Closed' },
 ];
 
+function claimRegistration(vehicle: string) {
+  const separator = ' · ';
+  const index = vehicle.lastIndexOf(separator);
+  return index === -1 ? '' : vehicle.slice(index + separator.length);
+}
+
+function compact(value: string) {
+  return value.toLowerCase().replace(/[\s-]/g, '');
+}
+
+function matchesClaimSearch(claim: ClaimRow, query: string) {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) {
+    return true;
+  }
+
+  const folded = compact(normalized);
+  const registration = claimRegistration(claim.vehicle).toLowerCase();
+  return (
+    claim.id.toLowerCase().includes(normalized) ||
+    compact(claim.id).includes(folded) ||
+    claim.customer.toLowerCase().includes(normalized) ||
+    registration.includes(normalized) ||
+    compact(registration).includes(folded)
+  );
+}
+
 export function OngoingClaimsSection() {
   const { partner } = useParams<{ partner: string }>();
   const currentSource = useDataSource();
   const raisedClaims = useRaisedClaimsStore((state) => state.claims);
   const hydrateRaisedClaims = useRaisedClaimsStore((state) => state.hydrate);
   const [claimFilter, setClaimFilter] = useState<ClaimBucket | 'open'>('open');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     hydrateRaisedClaims();
   }, [hydrateRaisedClaims]);
 
-  const raisedRows: ClaimRow[] = raisedClaims
-    .filter((claim) => !OPEN_CLAIMS.some((row) => row.id === claim.id))
-    .map((claim) => ({
-      id: claim.id,
-      customer: claim.customer,
-      vehicle: `${claim.vehicle} · ${claim.registration}`,
-      raised: claim.raisedOn,
-      status: 'With ACKO',
-      actor: 'ACKO' as const,
-      next: 'In review',
-      bucket: 'acko' as const,
-    }));
-  const openClaims = [...raisedRows, ...OPEN_CLAIMS];
-  const claims = [...openClaims, ...CLOSED_CLAIMS];
-  const visibleClaims = claims.filter((claim) =>
+  const claims = useMemo<ClaimRow[]>(() => {
+    const raisedRows = raisedClaims
+      .filter((claim) => !OPEN_CLAIMS.some((row) => row.id === claim.id))
+      .map((claim) => ({
+        id: claim.id,
+        customer: claim.customer,
+        vehicle: `${claim.vehicle} · ${claim.registration}`,
+        raised: claim.raisedOn,
+        status: 'With ACKO',
+        actor: 'ACKO' as const,
+        next: 'In review',
+        bucket: 'acko' as const,
+      }));
+    return [...raisedRows, ...OPEN_CLAIMS, ...CLOSED_CLAIMS];
+  }, [raisedClaims]);
+  const searchedClaims = useMemo(
+    () => claims.filter((claim) => matchesClaimSearch(claim, query)),
+    [claims, query],
+  );
+  const visibleClaims = searchedClaims.filter((claim) =>
     claimFilter === 'open' ? claim.bucket !== 'closed' : claim.bucket === claimFilter,
   );
+  const hasQuery = query.trim().length > 0;
   const claimCounts = useMemo(
     () => ({
-      open: openClaims.length,
-      waiting: openClaims.filter((claim) => claim.bucket === 'waiting').length,
-      acko: openClaims.filter((claim) => claim.bucket === 'acko').length,
-      payment: openClaims.filter((claim) => claim.bucket === 'payment').length,
-      closed: CLOSED_CLAIMS.length,
+      open: searchedClaims.filter((claim) => claim.bucket !== 'closed').length,
+      waiting: searchedClaims.filter((claim) => claim.bucket === 'waiting').length,
+      acko: searchedClaims.filter((claim) => claim.bucket === 'acko').length,
+      payment: searchedClaims.filter((claim) => claim.bucket === 'payment').length,
+      closed: searchedClaims.filter((claim) => claim.bucket === 'closed').length,
     }),
-    [openClaims],
+    [searchedClaims],
   );
 
   return (
     <section className="flex flex-col gap-3">
+      <div className="relative w-full sm:max-w-sm">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-pagination-text-muted"
+          aria-hidden
+        />
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by registration, customer, or claim ID"
+          aria-label="Search claims"
+          className="h-9 bg-white pr-9 pl-9"
+        />
+        {hasQuery ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-pagination-text-muted"
+            onClick={() => setQuery('')}
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        ) : null}
+      </div>
       <div className="border-claims-table-border flex gap-1 overflow-x-auto border-b">
         {CLAIM_TABS.map((tab) => {
           const selected = claimFilter === tab.id;
@@ -104,7 +163,7 @@ export function OngoingClaimsSection() {
               )}
             >
               {tab.label}
-              {tab.id === 'closed' ? null : (
+              {tab.id === 'closed' && !hasQuery ? null : (
                 <span
                   className={cn(
                     'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium',
@@ -129,6 +188,17 @@ export function OngoingClaimsSection() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {visibleClaims.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="h-24 text-center text-sm text-pagination-text-muted">
+                  {hasQuery && searchedClaims.length > 0
+                    ? 'No claims match in this view. Check the other statuses.'
+                    : hasQuery
+                      ? 'No claims match this search.'
+                      : 'No claims in this view.'}
+                </TableCell>
+              </TableRow>
+            ) : null}
             {visibleClaims.map((claim) => (
               <TableRow key={claim.id} className="border-claims-management-table-border h-14 hover:bg-transparent">
                 <TableCell className="pl-6">

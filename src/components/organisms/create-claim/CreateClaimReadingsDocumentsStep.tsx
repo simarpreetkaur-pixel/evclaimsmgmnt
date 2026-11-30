@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 const UPLOAD_SLOTS = [
   { id: 'battery-images', title: 'Battery images', required: true, fileName: 'battery-image.jpg' },
   { id: 'service-history', title: 'Service history', required: false, fileName: 'service-history.png' },
-  { id: 'ather-claim', title: 'Ather claim document', required: true, fileName: 'ather-claim-document.pdf' },
+  { id: 'ather-claim', title: 'Hero Vida claim document', required: true, fileName: 'hero-vida-claim-document.pdf' },
   { id: 'purchase-invoice', title: 'Purchase invoice', required: true, fileName: 'purchase-invoice.pdf' },
 ] as const;
 
@@ -83,7 +83,7 @@ const DOCUMENT_SOURCES: Record<
   'job-card': {
     title: 'Job card number',
     page: 'Job card · page 1',
-    fileName: 'ather-claim-document.pdf',
+    fileName: 'hero-vida-claim-document.pdf',
   },
   bin: {
     title: 'Battery identification number',
@@ -117,12 +117,12 @@ const DOCUMENT_PREVIEWS: Record<UploadSlotId, { page: string; highlight: string 
     highlight: '14 Oct 2025 · 40K service, check battery health',
   },
   'ather-claim': {
-    page: 'Ather claim document',
+    page: 'Hero Vida claim document',
     highlight: 'Job card · RJC4B07542502466077 · battery warranty',
   },
   'purchase-invoice': {
     page: 'Purchase invoice',
-    highlight: 'Ather 450X · invoice total ₹1,48,000',
+    highlight: 'Hero Vida 450X · invoice total ₹1,48,000',
   },
 };
 

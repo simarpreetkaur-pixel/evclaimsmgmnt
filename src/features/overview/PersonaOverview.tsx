@@ -74,7 +74,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
   const dealershipName =
     selectedPartner?.display_name?.trim() ||
     selectedPartner?.displayName?.trim() ||
-    'Ather Indiranagar';
+    'Hero Vida Indiranagar';
   const raiseClaimHref = appendSourceQueryParam(`/${partner}/dashboard/create-claim`, '', currentSource);
   const financialsHref = appendSourceQueryParam(`/${partner}/dashboard/financials`, '', currentSource);
   const showRaise = variant !== 'owner';

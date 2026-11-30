@@ -128,10 +128,10 @@ export function HeaderBar() {
     <header className="border-border flex items-center justify-between border-b px-6 py-2">
       {isAtherDealership && !showBrandSelect ? (
         <AppImage
-          src="/images/partners/ather-logo.png"
-          alt="Ather"
-          width={626}
-          height={234}
+          src="/images/partners/vida-logo.png"
+          alt="Hero Vida"
+          width={1024}
+          height={390}
           className="h-8 w-auto"
           style={{ width: 'auto', height: 32 }}
         />

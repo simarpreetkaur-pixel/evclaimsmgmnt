@@ -158,13 +158,13 @@ function manualFields(): CustomerField[] {
 export const SEED_CUSTOMERS: CustomerConfig[] = [
   {
     id: 'ather',
-    name: 'Ather',
+    name: 'Hero Vida',
     batteries: 1,
     builtin: true,
     documents: [
       { id: 'battery-images', name: 'Battery images', required: true },
       { id: 'service-history', name: 'Service history', required: false },
-      { id: 'claim-document', name: 'Ather claim document', required: true },
+      { id: 'claim-document', name: 'Hero Vida claim document', required: true },
       { id: 'purchase-invoice', name: 'Purchase invoice', required: true },
     ],
     fields: manualFields(),

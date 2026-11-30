@@ -48,7 +48,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0812',
     customer: 'Meera Pillai',
-    vehicle: 'Ather 450X',
+    vehicle: 'Hero Vida 450X',
     registration: 'KA 02 EV 4410',
     raisedOn: '26 Sep',
     status: 'Documents requested',
@@ -57,7 +57,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0819',
     customer: 'Karthik Rao',
-    vehicle: 'Ather Rizta Z',
+    vehicle: 'Hero Vida Rizta Z',
     registration: 'KA 51 EV 7781',
     raisedOn: '7 Oct',
     status: 'Documents requested',
@@ -66,7 +66,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0866',
     customer: 'Divya Menon',
-    vehicle: 'Ather 450X',
+    vehicle: 'Hero Vida 450X',
     registration: 'KA 03 EV 9021',
     raisedOn: '14 Oct',
     status: 'Invoice due',
@@ -75,7 +75,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0862',
     customer: 'Ananya Krishnan',
-    vehicle: 'Ather 450X Gen 3',
+    vehicle: 'Hero Vida 450X Gen 3',
     registration: 'KA 01 EV 1234',
     raisedOn: '29 Sep',
     status: 'Payment pending',
@@ -84,7 +84,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0871',
     customer: 'Suresh Kumar',
-    vehicle: 'Ather Rizta S',
+    vehicle: 'Hero Vida Rizta S',
     registration: 'KA 05 EV 3399',
     raisedOn: '19 Oct',
     status: 'In review with ACKO',
@@ -93,7 +93,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0859',
     customer: 'Lakshmi Narayan',
-    vehicle: 'Ather 450 Apex',
+    vehicle: 'Hero Vida 450 Apex',
     registration: 'KA 01 EV 8820',
     raisedOn: '22 Sep',
     status: 'Paid',
@@ -102,7 +102,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0851',
     customer: 'Imran Shaikh',
-    vehicle: 'Ather 450X',
+    vehicle: 'Hero Vida 450X',
     registration: 'KA 04 EV 6612',
     raisedOn: '18 Sep',
     status: 'Rejected',
@@ -111,7 +111,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
   {
     id: 'CLM-2026-0833',
     customer: 'Neha Joshi',
-    vehicle: 'Ather Rizta Z',
+    vehicle: 'Hero Vida Rizta Z',
     registration: 'KA 53 EV 1102',
     raisedOn: '2 Sep',
     status: 'Closed',

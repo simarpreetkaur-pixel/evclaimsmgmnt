@@ -23,7 +23,7 @@ const FIND_VEHICLE_DELAY_MS = 2500;
 
 export const MATCHED_VEHICLE_DETAILS = [
   { label: 'Name', value: 'Rahul Menon' },
-  { label: 'Vehicle', value: 'Ather 450X' },
+  { label: 'Vehicle', value: 'Hero Vida 450X' },
   { label: 'VIN', value: 'MD626AM12R1A1233' },
   { label: 'Policy', value: 'ATH-BAT-1233' },
   { label: 'Plan', value: 'Battery extended warranty' },
@@ -33,7 +33,7 @@ export const MATCHED_VEHICLE_DETAILS = [
 
 const OUT_OF_WARRANTY_DETAILS = [
   { label: 'Name', value: 'Meera Iyer' },
-  { label: 'Vehicle', value: 'Ather 450X' },
+  { label: 'Vehicle', value: 'Hero Vida 450X' },
   { label: 'VIN', value: 'MD626AM12R1A1234' },
   { label: 'Policy', value: 'ATH-BAT-1234' },
   { label: 'Plan', value: 'Battery extended warranty' },

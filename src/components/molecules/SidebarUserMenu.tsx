@@ -55,10 +55,12 @@ export function SidebarUserMenu({ name, email, isLoading = false }: SidebarUserM
             </div>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-none">
-            <span className="text-sidebar-user-name text-sm font-semibold capitalize">{name}</span>
-            <span className="text-sidebar-user-email text-xs">
-              <TruncatedTooltipText text={email} />
-            </span>
+            <span className="text-sidebar-user-name text-sm font-semibold">{name}</span>
+            {email ? (
+              <span className="text-sidebar-user-email text-xs">
+                <TruncatedTooltipText text={email} />
+              </span>
+            ) : null}
           </div>
           <ChevronDown className="text-sidebar-user-icon size-4 shrink-0" />
         </div>
