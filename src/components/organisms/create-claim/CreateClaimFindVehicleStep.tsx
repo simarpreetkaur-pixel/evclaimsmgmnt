@@ -66,9 +66,9 @@ export function CreateClaimFindVehicleStep({
   const dms = useDmsIntegrated();
   const [filterValue, setFilterValue] = useState(VEHICLE_SEARCH_OPTIONS[0].value);
   const [searchQuery, setSearchQuery] = useState(MATCHED_VEHICLE_QUERY);
-  const [searchAttempted, setSearchAttempted] = useState(true);
+  const [searchAttempted, setSearchAttempted] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [matched, setMatched] = useState(true);
+  const [matched, setMatched] = useState(false);
   const [outOfWarranty, setOutOfWarranty] = useState(false);
   const searchTimer = useRef<number | null>(null);
   const selectedLabel = VEHICLE_SEARCH_OPTIONS.find((option) => option.value === filterValue)?.label;
