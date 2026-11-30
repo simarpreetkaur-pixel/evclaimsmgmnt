@@ -91,7 +91,7 @@ export function raisedClaimFromVehicle(customer: string, vehicle: string): Ongoi
     id: 'CLM-ATH-1233',
     customer,
     vehicle,
-    registration: 'KA 02 EV 1233',
+    registration: 'KA 03 NW 7372',
     raisedOn,
     status: 'In review with ACKO',
     filter: 'in-review',

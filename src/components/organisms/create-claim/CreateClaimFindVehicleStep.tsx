@@ -17,7 +17,7 @@ const VEHICLE_SEARCH_OPTIONS = [
   { value: 'customer_mobile', label: 'Customer mobile number' },
 ];
 
-const MATCHED_VEHICLE_QUERY = '1233';
+const MATCHED_VEHICLE_QUERY = 'KA 03 NW 7372';
 const OUT_OF_WARRANTY_QUERY = '1234';
 const FIND_VEHICLE_DELAY_MS = 2500;
 
@@ -65,10 +65,10 @@ export function CreateClaimFindVehicleStep({
 }: CreateClaimFindVehicleStepProps) {
   const dms = useDmsIntegrated();
   const [filterValue, setFilterValue] = useState(VEHICLE_SEARCH_OPTIONS[0].value);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchAttempted, setSearchAttempted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(MATCHED_VEHICLE_QUERY);
+  const [searchAttempted, setSearchAttempted] = useState(true);
   const [searching, setSearching] = useState(false);
-  const [matched, setMatched] = useState(false);
+  const [matched, setMatched] = useState(true);
   const [outOfWarranty, setOutOfWarranty] = useState(false);
   const searchTimer = useRef<number | null>(null);
   const selectedLabel = VEHICLE_SEARCH_OPTIONS.find((option) => option.value === filterValue)?.label;
@@ -109,7 +109,7 @@ export function CreateClaimFindVehicleStep({
     searchTimer.current = window.setTimeout(() => {
       setSearching(false);
       setSearchAttempted(true);
-      setMatched(value === MATCHED_VEHICLE_QUERY);
+      setMatched(value.replace(/\s+/g, '').toLowerCase() === MATCHED_VEHICLE_QUERY.replace(/\s+/g, '').toLowerCase());
       setOutOfWarranty(value === OUT_OF_WARRANTY_QUERY);
     }, FIND_VEHICLE_DELAY_MS);
   };
