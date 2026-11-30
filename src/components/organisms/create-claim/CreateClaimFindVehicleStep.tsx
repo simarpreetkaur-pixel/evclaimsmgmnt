@@ -27,7 +27,7 @@ export const MATCHED_VEHICLE_DETAILS = [
   { label: 'VIN', value: 'MD626AM12R1A1233' },
   { label: 'Policy', value: 'ATH-BAT-1233' },
   { label: 'Plan', value: 'Battery extended warranty' },
-  { label: 'Cover start date', value: '14 Mar 2025' },
+  { label: 'Cover start date', value: '14 Mar 2026' },
   { label: 'Coverage', value: 'Battery' },
 ];
 
