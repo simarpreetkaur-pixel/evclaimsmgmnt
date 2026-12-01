@@ -2,12 +2,9 @@
 
 import { useState, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Copy } from 'lucide-react';
+import { toast } from 'sonner';
 
-import {
-  CREATE_CLAIM_POLICY_SIDEBAR_CLASS,
-  CreateClaimPolicySidebar,
-} from '@/components/molecules/create-claim/CreateClaimPolicySidebar';
 import { CreateClaimStepActions } from '@/components/organisms/create-claim/CreateClaimStepActions';
 import {
   MATCHED_VEHICLE_DETAILS,
@@ -88,11 +85,16 @@ function detailValue(label: string) {
   return MATCHED_VEHICLE_DETAILS.find((row) => row.label === label)?.value ?? '';
 }
 
-function ClaimSent({ readings }: { readings: ReadingsDraft }) {
+function ClaimSent() {
   const router = useRouter();
   const { partner } = useParams<{ partner: string }>();
   const customer = detailValue('Name');
   const vehicle = detailValue('Vehicle');
+
+  const copyClaimId = async () => {
+    await navigator.clipboard.writeText(CLAIM_REFERENCE);
+    toast.success('Claim ID copied');
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 py-6">
@@ -100,34 +102,26 @@ function ClaimSent({ readings }: { readings: ReadingsDraft }) {
         <span className="flex size-12 items-center justify-center rounded-full bg-green-50 text-green-700">
           <CircleCheck className="size-7" aria-hidden />
         </span>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold text-pagination-text">Acko has this claim</h2>
+        <div className="flex flex-col items-center gap-2">
+          <h2 className="text-xl font-semibold text-pagination-text">Claim raised successfully!</h2>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold tracking-wide text-pagination-text">{CLAIM_REFERENCE}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-xs"
+              onClick={copyClaimId}
+              className="border-policy-search-border bg-white shadow-policy-search"
+              aria-label={`Copy claim ID ${CLAIM_REFERENCE}`}
+            >
+              <Copy />
+            </Button>
+          </div>
           <p className="text-sm leading-5 text-pagination-text-muted">
-            {customer}&apos;s {vehicle} battery warranty claim is in review. Use the reference if you
-            need to follow it up.
+            {customer}&apos;s {vehicle} battery warranty claim is in review.
           </p>
         </div>
       </div>
-
-      <section className="border-claims-management-table-border flex flex-col gap-4 rounded-lg border bg-white px-5 py-4">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <dt className="text-xs font-medium text-pagination-text-muted">Claim reference</dt>
-            <dd className="text-lg font-semibold tracking-wide text-pagination-text">{CLAIM_REFERENCE}</dd>
-          </div>
-          {[
-            { label: 'Customer', value: customer },
-            { label: 'Vehicle', value: vehicle },
-            { label: 'Job card', value: readings.jobCardNumber },
-            { label: 'Battery identification number', value: readings.bin },
-          ].map((row) => (
-            <div key={row.label} className="flex flex-col gap-1">
-              <dt className="text-xs font-medium text-pagination-text-muted">{row.label}</dt>
-              <dd className="text-sm font-medium text-pagination-text">{displayValue(row.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
 
       <section className="border-claims-management-table-border flex flex-col gap-4 rounded-lg border bg-white px-5 py-4">
         <h3 className="text-sm font-semibold text-pagination-text">What happens next</h3>
@@ -157,15 +151,14 @@ function ClaimSent({ readings }: { readings: ReadingsDraft }) {
       </section>
 
       <p className="border-claims-management-table-border rounded-lg border bg-slate-50 px-4 py-3 text-sm leading-5 text-pagination-text">
-        Nothing else is needed from the dealership unless Acko asks. That request shows on Overview,
-        under Needs attention.
+        Nothing else is needed unless Acko asks. That request shows on Overview.
       </p>
 
       <div className="flex justify-center">
         <Button
           type="button"
           onClick={() => router.push(`/${partner}/dashboard/overview`)}
-          className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 px-4 text-sm font-medium"
+          className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-12 px-4 text-sm font-medium"
         >
           Back to overview
         </Button>
@@ -190,7 +183,7 @@ export function CreateClaimReviewSubmitStep({
   if (submitted) {
     return (
       <div className="h-full min-h-0 overflow-y-auto">
-        <ClaimSent readings={readings} />
+        <ClaimSent />
       </div>
     );
   }
@@ -232,17 +225,21 @@ export function CreateClaimReviewSubmitStep({
 
         <ReviewSection title="Documents">
           {readings.documents.length > 0 ? (
-            <ul className="flex flex-col gap-2">
+            <ul className="border-claims-management-table-border overflow-hidden rounded-lg border bg-white">
               {readings.documents.map((document) => (
-                <li key={document.title}>
-                  <button
+                <li
+                  key={document.title}
+                  className="border-claims-management-table-border flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0"
+                >
+                  <p className="min-w-0 truncate text-sm font-semibold text-pagination-text">{document.title}</p>
+                  <Button
                     type="button"
-                    onClick={() => setPreviewFile(document.fileName)}
-                    className="text-claims-management-table-link text-left text-sm font-medium"
+                    variant="outline"
+                    onClick={() => setPreviewFile(document.title)}
+                    className="h-9 shrink-0 px-4 text-sm font-medium"
                   >
-                    {document.title}
-                    <span className="text-pagination-text-muted font-normal"> · {document.fileName}</span>
-                  </button>
+                    Preview
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -257,7 +254,7 @@ export function CreateClaimReviewSubmitStep({
             type="button"
             variant="outline"
             onClick={onBack}
-            className="border-policy-search-border h-9 bg-white px-4 text-sm font-medium shadow-policy-search"
+            className="border-policy-search-border h-12 bg-white px-4 text-sm font-medium shadow-policy-search"
           >
             Back
           </Button>
@@ -268,19 +265,13 @@ export function CreateClaimReviewSubmitStep({
               setSubmitted(true);
               onSubmitted();
             }}
-            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 px-4 text-sm font-medium"
+            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-12 px-4 text-sm font-medium"
           >
             Submit claim
           </Button>
         </CreateClaimStepActions>
       </div>
 
-      <CreateClaimPolicySidebar
-        rows={vehicleDetails}
-        rowDensity="comfortable"
-        aria-label="Policy details"
-        className={CREATE_CLAIM_POLICY_SIDEBAR_CLASS}
-      />
       <Dialog open={preview != null} onOpenChange={(open) => !open && setPreviewFile(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>

@@ -3,19 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { Flag } from 'lucide-react';
+import { User } from 'lucide-react';
 
 import Breadcrumbs from '@/components/molecules/Breadcrumbs';
+import {
+  CREATE_CLAIM_POLICY_SIDEBAR_CLASS,
+  CreateClaimPolicySidebar,
+} from '@/components/molecules/create-claim/CreateClaimPolicySidebar';
 import { PAGE_LAYOUT_CLASS, PAGE_TITLE_CLASS } from '@/components/molecules/PageHeading';
 import SegmentedTabs from '@/components/molecules/SegmentedTabs';
 import UploadRequiredBanner from '@/components/molecules/UploadRequiredBanner';
-import ClaimDetailsTable from '@/components/organisms/ClaimDetailsTable';
-import InformationCard from '@/components/organisms/InformationCard';
-import StatusTimeline from '@/components/organisms/StatusTimeline';
+import { readingDocumentPreview } from '@/components/organisms/create-claim/CreateClaimReadingsDocumentsStep';
 import UploadDocumentsDialog from '@/components/organisms/UploadDocumentsDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { PROTOTYPE_DEALERSHIPS } from '@/lib/prototype/dealerships';
 import {
   Dialog,
   DialogContent,
@@ -24,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import {
   ONGOING_CLAIMS,
   STATUS_CLASS,
@@ -36,21 +39,11 @@ import {
   UPLOAD_ACTIONS,
 } from '@/features/overview/overviewContent';
 import { useRaisedClaimsStore } from '@/lib/prototype/raisedClaims';
-import { getPrototypeEmail, getPrototypeFirstName } from '@/lib/prototype/session';
-import { useUserProfileStore } from '@/lib/store/userProfile.store';
 import type {
   ClaimDocumentRow,
   UploadDocumentsRow,
 } from '@/lib/types/claims-management/claimDetails';
-import type { StatusTimelineItem } from '@/lib/types/claims-management';
 import { cn, formatEnum } from '@/lib/utils';
-
-const TABS = [
-  { value: 'claim-overview', label: 'Claim overview' },
-  { value: 'claimant-information', label: 'Claimant information' },
-  { value: 'documents', label: 'Documents' },
-  { value: 'communication-log', label: 'Communication log' },
-];
 
 type DocumentSeed = {
   id: string;
@@ -67,7 +60,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA03AB2190',
     raisedOn: '16 Nov',
-    status: 'ACKO needs documents',
+    status: 'Need additional documents',
     filter: 'documents',
   },
   {
@@ -76,7 +69,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather Rizta',
     registration: 'TS09PQ2281',
     raisedOn: '15 Nov',
-    status: 'ACKO needs documents',
+    status: 'Need additional documents',
     filter: 'documents',
   },
   {
@@ -85,7 +78,7 @@ const ATTENTION_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA05CD4412',
     raisedOn: '12 Nov',
-    status: 'Approved · invoice due',
+    status: 'Claim approved · Invoice due',
     filter: 'invoice-due',
   },
 ];
@@ -341,7 +334,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
     ],
     request: {
-      title: 'ACKO needs documents',
+      title: 'Need additional documents',
       description: 'The diagnostic report is unreadable. Upload the BMS log, not a photo of the screen.',
       actionLabel: 'Attach document',
       dialogTitle: 'Upload a clearer diagnostic',
@@ -390,7 +383,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
     ],
     request: {
-      title: 'ACKO needs documents',
+      title: 'Need additional documents',
       description: 'The job card photo is too dark to read the odometer and the complaint.',
       actionLabel: 'Attach document',
       dialogTitle: 'Upload a clearer job card',
@@ -439,7 +432,7 @@ const STORIES: Record<string, ClaimStory> = {
       },
     ],
     request: {
-      title: 'Approved · invoice due',
+      title: 'Claim approved · Invoice due',
       description:
         'The pack replacement on KA05CD4412 was approved on 12 Nov. Upload the tax invoice for the new pack.',
       actionLabel: 'Attach invoice',
@@ -495,23 +488,31 @@ const FALLBACK_DOCUMENTS: DocumentSeed[] = [
 ];
 
 const OVERVIEW_STATUS: Record<string, Pick<OngoingClaim, 'status' | 'filter'>> = {
-  'With ACKO': { status: 'With ACKO', filter: 'in-review' },
-  'ACKO needs documents': { status: 'ACKO needs documents', filter: 'documents' },
-  'Documents requested': { status: 'Documents requested', filter: 'documents' },
-  'Approved · invoice due': { status: 'Approved · invoice due', filter: 'invoice-due' },
-  'Upload invoice': { status: 'Upload invoice', filter: 'invoice-due' },
-  'Invoice due': { status: 'Invoice due', filter: 'invoice-due' },
-  'Invoice approved': { status: 'Invoice approved', filter: 'payment-pending' },
-  'Waiting for payment': { status: 'Waiting for payment', filter: 'payment-pending' },
-  'Payment on the way': { status: 'Payment on the way', filter: 'payment-pending' },
-  'Payment overdue': { status: 'Payment overdue', filter: 'payment-pending' },
-  Paid: { status: 'Paid', filter: 'paid' },
+  'In review with ACKO': { status: 'In review with ACKO', filter: 'in-review' },
+  'With ACKO': { status: 'In review with ACKO', filter: 'in-review' },
+  'Need additional documents': { status: 'Need additional documents', filter: 'documents' },
+  'ACKO needs documents': { status: 'Need additional documents', filter: 'documents' },
+  'Documents requested': { status: 'Need additional documents', filter: 'documents' },
+  'Claim approved · Invoice due': { status: 'Claim approved · Invoice due', filter: 'invoice-due' },
+  'Approved · invoice due': { status: 'Claim approved · Invoice due', filter: 'invoice-due' },
+  'Upload invoice': { status: 'Claim approved · Invoice due', filter: 'invoice-due' },
+  'Invoice due': { status: 'Claim approved · Invoice due', filter: 'invoice-due' },
+  'Payment pending': { status: 'Payment pending', filter: 'payment-pending' },
+  'Invoice approved': { status: 'Payment pending', filter: 'payment-pending' },
+  'Waiting for payment': { status: 'Payment pending', filter: 'payment-pending' },
+  'Payment on the way': { status: 'Payment pending', filter: 'payment-pending' },
+  'Payment overdue': { status: 'Payment pending', filter: 'payment-pending' },
+  'Payment complete': { status: 'Payment complete', filter: 'paid' },
+  Paid: { status: 'Payment complete', filter: 'paid' },
   Closed: { status: 'Closed', filter: 'closed' },
-  'Closed · reopenable': { status: 'Closed · reopenable', filter: 'closed' },
-  'Not covered': { status: 'Not covered', filter: 'rejected' },
-  'Not approved': { status: 'Not approved', filter: 'rejected' },
-  'Partly approved': { status: 'Partly approved', filter: 'in-review' },
-  'Query raised': { status: 'Query raised', filter: 'in-review' },
+  'Closed · reopenable': { status: 'Closed', filter: 'closed' },
+  'Claim rejected': { status: 'Claim rejected', filter: 'rejected' },
+  'Not covered': { status: 'Claim rejected', filter: 'rejected' },
+  'Not approved': { status: 'Claim rejected', filter: 'rejected' },
+  Rejected: { status: 'Claim rejected', filter: 'rejected' },
+  'Partially approved': { status: 'Partially approved', filter: 'in-review' },
+  'Partly approved': { status: 'Partially approved', filter: 'in-review' },
+  'Query raised': { status: 'Partially approved', filter: 'in-review' },
 };
 
 function splitVehicleLine(line: string) {
@@ -576,9 +577,9 @@ function overviewStory(claim: OngoingClaim): ClaimStory | null {
     policy: `ATH-BAT-${suffix}`,
     failedOn: claim.raisedOn,
     closestMatch:
-      claim.status === 'Not approved' || claim.status === 'Not covered'
+      claim.status === 'Not approved' || claim.status === 'Not covered' || claim.status === 'Claim rejected'
         ? 'BMS fault'
-        : claim.status === 'Partly approved'
+        : claim.status === 'Partly approved' || claim.status === 'Partially approved'
           ? 'Cell failure'
           : 'BMS fault',
     odometer: '27,600 km',
@@ -610,7 +611,9 @@ function overviewStory(claim: OngoingClaim): ClaimStory | null {
     handlerNote:
       claim.status === 'Not approved' ||
       claim.status === 'Not covered' ||
+      claim.status === 'Claim rejected' ||
       claim.status === 'Partly approved' ||
+      claim.status === 'Partially approved' ||
       claim.status === 'Query raised'
         ? {
             body: `${(detail && detail !== when ? `${detail} ${when}` : detail || when).replace(/\.+$/, '')}.`,
@@ -635,16 +638,16 @@ function storyFor(claim: OngoingClaim): ClaimStory {
     vin: `MD626AM12R1A${claim.id.slice(-4)}`,
     policy: `ATH-BAT-${claim.id.slice(-4)}`,
     failedOn: claim.raisedOn,
-    closestMatch: claim.status === 'Rejected' ? 'Physical damage' : 'BMS fault',
+    closestMatch: claim.status === 'Rejected' || claim.status === 'Claim rejected' ? 'Physical damage' : 'BMS fault',
     odometer: '27,600 km',
     jobCard: `RJC4B0754${claim.id.slice(-4)}`,
     bin: `ATH-BIN-${claim.id.slice(-4)}`,
     stateOfHealth: '90%',
     cellImbalance: '1.2%',
     observation:
-      claim.status === 'Paid'
+      claim.status === 'Paid' || claim.status === 'Payment complete'
         ? 'The battery pack was replaced and Acko paid the invoice.'
-        : claim.status === 'Rejected'
+        : claim.status === 'Rejected' || claim.status === 'Claim rejected'
           ? 'The casing was physically damaged. That is outside the battery warranty.'
           : claim.status === 'Payment pending'
             ? 'The invoice is with Acko. The payout has not been made yet.'
@@ -655,7 +658,7 @@ function storyFor(claim: OngoingClaim): ClaimStory {
       date: claim.raisedOn,
     })),
     handlerNote:
-      claim.status === 'Rejected'
+      claim.status === 'Rejected' || claim.status === 'Claim rejected'
         ? {
             body: 'The casing was physically damaged. That sits outside the battery warranty.',
             date: claim.raisedOn,
@@ -672,7 +675,7 @@ type ClaimMessage = {
   at: string;
 };
 
-const CLAIM_MESSAGE_STORAGE_KEY = 'pp_claim_messages';
+const CLAIM_MESSAGE_STORAGE_KEY = 'pp_claim_messages_v2';
 
 function readClaimMessages(): Record<string, ClaimMessage[]> {
   if (typeof window === 'undefined') return {};
@@ -693,121 +696,454 @@ function messageTime(date = new Date()): string {
   });
 }
 
-function ackoReply(note: ClaimMessage): ClaimMessage {
-  return {
-    id: `${note.id}-reply`,
-    from: 'acko',
-    author: 'ACKO',
-    body: 'We have your note. A handler is looking at this claim and will keep the reply here.',
-    at: messageTime(),
-  };
+function activityWhen(at: string): string {
+  if (/\d:\d{2}|am|pm/i.test(at)) return at;
+  const seed = [...at].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const hour = 9 + (seed % 8);
+  const minute = (seed * 7) % 60;
+  const time = new Date(2026, 10, 1, hour, minute).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${at}, ${time}`;
 }
 
-function handlerNoteItem(story: ClaimStory): StatusTimelineItem | null {
-  if (!story.handlerNote) return null;
-  return {
-    id: 'handler-note',
-    description: 'Note from ACKO',
-    title: story.handlerNote.body,
-    performer: 'ACKO',
-    timestampLabel: '',
-    timestamp: story.handlerNote.date,
-    isActive: true,
-  };
+function clockOn(day: string, hour: number, minute: number): string {
+  const time = new Date(2026, 10, 1, hour, minute).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${day.replace(/,.*$/, '').trim()}, ${time}`;
 }
 
-function messageItems(messages: ClaimMessage[]): StatusTimelineItem[] {
-  return messages.map((message, index) => ({
-    id: message.id,
-    description: message.from === 'acko' ? 'Reply from ACKO' : 'Note to ACKO',
-    title: message.body,
-    performer: message.from === 'acko' ? 'ACKO' : message.author,
-    timestampLabel: '',
-    timestamp: message.at,
-    isActive: index === 0,
-  }));
-}
-
-function statusTooltip(status: string): string {
-  if (status === 'In review with ACKO' || status === 'With ACKO') {
-    return 'ACKO is checking this claim.';
+function claimConversation(claim: OngoingClaim, story: ClaimStory): Array<Pick<NoteStep, 'id' | 'from' | 'body' | 'at'>> {
+  const jobCard = story.jobCard;
+  if (claim.filter === 'documents') {
+    return [
+      {
+        id: 'ask-documents',
+        from: 'dealership',
+        body: `The file on job card ${jobCard} is the only diagnostic we could pull. Do you need the BMS log exported from the Ather tool, or is a clearer photo of the same screen enough?`,
+        at: clockOn(claim.raisedOn, 10, 20),
+      },
+      {
+        id: 'reply-documents',
+        from: 'acko',
+        body: `A new photo will not work. ${story.request?.description ?? 'Upload the BMS log, not a photo of the screen.'} The other documents already on this claim are fine.`,
+        at: clockOn(claim.raisedOn, 11, 45),
+      },
+    ];
   }
-  if (status === 'ACKO needs documents' || status === 'Documents requested') {
-    return 'ACKO is waiting for documents.';
+  if (claim.filter === 'invoice-due') {
+    return [
+      {
+        id: 'ask-invoice',
+        from: 'dealership',
+        body: 'The repair is done and the customer is waiting to collect the vehicle. Should the GST invoice be in the dealership’s name, and do you need the battery cost split from labour?',
+        at: clockOn(claim.raisedOn, 11, 5),
+      },
+      {
+        id: 'reply-invoice',
+        from: 'acko',
+        body: 'Upload a tax invoice in the dealership’s name. Include this claim ID, the battery part cost, labour, and the GST breakup. A proforma, or an invoice in the customer’s name, cannot be paid.',
+        at: clockOn(claim.raisedOn, 12, 50),
+      },
+    ];
   }
-  if (status === 'Approved · invoice due' || status === 'Upload invoice' || status === 'Invoice due') {
-    return 'Approved. The repair invoice is still due.';
+  if (claim.filter === 'payment-pending') {
+    return [
+      {
+        id: 'ask-payment',
+        from: 'dealership',
+        body: 'The tax invoice is uploaded. Can you confirm it is accepted, and which account the payout will reach?',
+        at: clockOn(claim.raisedOn, 9, 50),
+      },
+      {
+        id: 'reply-payment',
+        from: 'acko',
+        body: 'The invoice is accepted. Payment is pending with finance and will be sent to the dealership account on this claim. It usually shows in 2 working days. Please do not upload the invoice again.',
+        at: clockOn(claim.raisedOn, 11, 5),
+      },
+    ];
   }
-  if (status === 'Invoice approved') return 'ACKO approved the invoice.';
-  if (status === 'Waiting for payment' || status === 'Payment pending') {
-    return 'Payment has not gone out yet.';
+  if (claim.filter === 'paid') {
+    return [
+      {
+        id: 'ask-paid',
+        from: 'dealership',
+        body: 'The customer has collected the vehicle. Has the payout for this claim been released? It is not on today’s statement.',
+        at: clockOn(claim.raisedOn, 10, 10),
+      },
+      {
+        id: 'reply-paid',
+        from: 'acko',
+        body: 'Payment is complete. The amount was sent to the dealership account with this claim ID as the reference. If it is not on today’s statement, it will be on the next working day’s statement.',
+        at: clockOn(claim.raisedOn, 11, 40),
+      },
+    ];
   }
-  if (status === 'Payment on the way') return 'Payment is being processed.';
-  if (status === 'Payment overdue') return 'Payment is past the expected date.';
-  if (status === 'Paid') return 'ACKO has paid this claim.';
-  if (status === 'Rejected' || status === 'Not approved') return 'ACKO did not approve this claim.';
-  if (status === 'Partly approved') return 'ACKO approved only part of this claim.';
-  if (status === 'Not covered') return 'This failure is outside the cover.';
-  if (status === 'Query raised') return 'ACKO has a question on this claim.';
-  if (status === 'Closed') return 'This claim is closed.';
-  if (status === 'Closed · reopenable') return 'Closed for now. It can be raised again.';
-  return 'ACKO is checking this claim.';
-}
-
-function statusUpdateCopy(status: string): string {
-  if (status === 'Paid') return 'Acko paid the replacement invoice.';
-  if (status === 'Rejected') return 'Acko rejected this claim.';
-  if (status === 'Closed' || status === 'Closed · reopenable') {
-    return 'Closed for now. The dealership can raise it again with a clearer inspection.';
+  if (claim.filter === 'rejected') {
+    return [
+      {
+        id: 'ask-rejected',
+        from: 'dealership',
+        body: `${claim.customer} believes the battery warning is covered. Can you confirm which part of this repair the policy does not pay?`,
+        at: clockOn(claim.raisedOn, 10, 0),
+      },
+      {
+        id: 'reply-rejected',
+        from: 'acko',
+        body: 'The casing is physically damaged. The battery warranty covers cell failure, not impact or outside damage, so this claim is rejected. The customer needs to pay for the casing repair.',
+        at: clockOn(claim.raisedOn, 12, 0),
+      },
+    ];
   }
-  if (status === 'ACKO needs documents' || status === 'Documents requested') {
-    return 'Acko asked the dealership for documents.';
+  if (claim.filter === 'closed') {
+    return [
+      {
+        id: 'ask-closed',
+        from: 'dealership',
+        body: 'We have had no update on this claim. Should we tell the customer it is still open?',
+        at: clockOn(claim.raisedOn, 9, 30),
+      },
+      {
+        id: 'reply-closed',
+        from: 'acko',
+        body: 'There has been no activity for 30 days, so this claim is closed. If the customer returns with the documents we asked for, send a new note and we will reopen the review.',
+        at: clockOn(claim.raisedOn, 11, 15),
+      },
+    ];
   }
-  if (
-    status === 'Payment pending' ||
-    status === 'Payment on the way' ||
-    status === 'Payment overdue' ||
-    status === 'Waiting for payment' ||
-    status === 'Invoice approved' ||
-    status === 'Upload invoice' ||
-    status === 'Approved · invoice due' ||
-    status === 'Invoice due'
-  ) {
-    return 'The claim moved on to payment.';
+  if (claim.status === 'Partially approved' || claim.status === 'Partly approved') {
+    return [
+      {
+        id: 'ask-partial',
+        from: 'dealership',
+        body: `Please confirm the split on ${claim.customer}’s repair. Which lines will ACKO pay, and which lines should we bill the customer?`,
+        at: clockOn(claim.raisedOn, 10, 25),
+      },
+      {
+        id: 'reply-partial',
+        from: 'acko',
+        body: 'ACKO will pay the failed cells under the battery warranty. The customer pays the casing and any labour outside that cover. Send a split invoice with those two amounts on separate lines.',
+        at: clockOn(claim.raisedOn, 11, 55),
+      },
+    ];
   }
-  if (status === 'Not approved' || status === 'Partly approved' || status === 'Not covered') {
-    return 'Acko recorded a decision on this claim.';
-  }
-  if (status === 'Query raised') return 'A query is open on this claim.';
-  return 'Acko is checking the readings and the documents.';
-}
-
-function timelineFor(claim: OngoingClaim): StatusTimelineItem[] {
-  const current: StatusTimelineItem = {
-    id: 'current-status',
-    description: claim.status,
-    title: statusUpdateCopy(claim.status),
-    stageDescription: statusTooltip(claim.status),
-    performer: '',
-    timestampLabel: '',
-    timestamp: claim.raisedOn,
-    isActive: true,
-  };
-  const alreadyInReview = claim.status === 'In review with ACKO' || claim.status === 'With ACKO';
-  if (alreadyInReview) return [current];
   return [
-    current,
     {
-      id: 'review',
-      description: 'In review with ACKO',
-      title: 'Acko is checking the readings and the documents.',
-      stageDescription: statusTooltip('In review with ACKO'),
-      performer: '',
-      timestampLabel: '',
-      timestamp: claim.raisedOn,
-      isActive: false,
+      id: 'ask-review',
+      from: 'dealership',
+      body: `${claim.customer} is waiting at the workshop. The battery warning came on during regular use. Do you need anything else before the review starts?`,
+      at: clockOn(claim.raisedOn, 10, 15),
+    },
+    {
+      id: 'reply-review',
+      from: 'acko',
+      body: `Nothing else is needed. Job card ${jobCard} and the documents already sent are in review. We will write here only if a file is missing. Expect a decision within 2 working days.`,
+      at: clockOn(claim.raisedOn, 11, 40),
     },
   ];
+}
+
+type NoteStep = {
+  id: string;
+  from: 'acko' | 'dealership';
+  author: string;
+  body: string;
+  at: string;
+};
+
+type ActivityTone = 'info' | 'success' | 'warning' | 'neutral' | 'danger';
+
+type ActivityFile = {
+  id: string;
+  label: string;
+};
+
+type ActivityEntry = {
+  id: string;
+  kind: 'status' | 'request' | 'submission' | 'note';
+  actor: string;
+  at: string;
+  badge: string;
+  tone: ActivityTone;
+  body?: string;
+  detail?: string;
+  fromStatus?: string;
+  toStatus?: string;
+  files?: ActivityFile[];
+  uploadLabel?: string;
+};
+
+const ACKO_TEAM = 'ACKO Claims Team';
+
+function statusChange(
+  id: string,
+  at: string,
+  body: string,
+  fromStatus: string | undefined,
+  toStatus: string,
+): ActivityEntry {
+  return {
+    id,
+    kind: 'status',
+    actor: ACKO_TEAM,
+    at,
+    badge: 'Status changed',
+    tone: 'success',
+    body,
+    fromStatus,
+    toStatus,
+  };
+}
+
+function claimActivity(
+  claim: OngoingClaim,
+  story: ClaimStory,
+  requestSent: boolean,
+  submittedDocs: DocumentSeed[],
+  notes: NoteStep[],
+  dealershipName: string,
+): ActivityEntry[] {
+  const entries: ActivityEntry[] = [
+    statusChange(
+      'in-review',
+      claim.raisedOn,
+      'This claim is in review with ACKO.',
+      undefined,
+      'In review with ACKO',
+    ),
+  ];
+
+  if (claim.filter === 'documents') {
+    entries.push({
+      id: 'documents-requested',
+      kind: 'request',
+      actor: ACKO_TEAM,
+      at: claim.raisedOn,
+      badge: 'Need additional documents',
+      tone: 'danger',
+      body: story.request?.description,
+      detail: 'Requested from Dealership',
+      uploadLabel: requestSent ? undefined : (story.request?.actionLabel ?? 'Upload documents'),
+    });
+    if (requestSent) {
+      entries.push({
+        id: 'documents-submitted',
+        kind: 'submission',
+        actor: dealershipName,
+        at: 'Today',
+        badge: 'Documents submitted',
+        tone: 'success',
+        body: 'Uploaded the requested documents.',
+        files: submittedDocs.map((document) => ({ id: document.id, label: document.label })),
+      });
+    }
+  }
+
+  if (claim.filter === 'invoice-due' || claim.filter === 'payment-pending' || claim.filter === 'paid') {
+    entries.push({
+      ...statusChange(
+        'approved',
+        claim.raisedOn,
+        story.request?.description ?? 'ACKO approved the claim. Upload the invoice for payment.',
+        'In review with ACKO',
+        'Claim approved · Invoice due',
+      ),
+      uploadLabel:
+        claim.filter === 'invoice-due' && !requestSent
+          ? (story.request?.actionLabel ?? 'Upload documents')
+          : undefined,
+    });
+    if (claim.filter === 'invoice-due' && requestSent) {
+      entries.push({
+        id: 'invoice-submitted',
+        kind: 'submission',
+        actor: dealershipName,
+        at: 'Today',
+        badge: 'Documents submitted',
+        tone: 'success',
+        body: 'Uploaded the invoice.',
+        files: submittedDocs.map((document) => ({ id: document.id, label: document.label })),
+      });
+      entries.push(
+        statusChange(
+          'payment-now',
+          'Today',
+          'The invoice is with ACKO.',
+          'Claim approved · Invoice due',
+          'Payment pending',
+        ),
+      );
+    }
+  }
+
+  if (claim.filter === 'payment-pending') {
+    entries.push(
+      statusChange(
+        'payment',
+        story.handlerNote?.date ?? claim.raisedOn,
+        story.handlerNote?.body ?? 'The invoice is with ACKO. Payment has not been made yet.',
+        'Claim approved · Invoice due',
+        'Payment pending',
+      ),
+    );
+  }
+
+  if (claim.filter === 'paid') {
+    entries.push(
+      statusChange('payment', claim.raisedOn, 'The invoice was accepted.', 'Claim approved · Invoice due', 'Payment pending'),
+    );
+    entries.push(statusChange('paid', claim.raisedOn, 'ACKO paid this claim.', 'Payment pending', 'Payment complete'));
+  }
+
+  if (claim.filter === 'rejected') {
+    entries.push(
+      statusChange(
+        'decision',
+        story.handlerNote?.date ?? claim.raisedOn,
+        story.handlerNote?.body ?? story.observation,
+        'In review with ACKO',
+        'Claim rejected',
+      ),
+    );
+  }
+
+  if (claim.filter === 'closed') {
+    entries.push(
+      statusChange('closed', claim.raisedOn, 'No activity for 30 days.', 'In review with ACKO', 'Closed'),
+    );
+  }
+
+  if (
+    claim.filter === 'in-review' &&
+    claim.status !== 'In review with ACKO' &&
+    claim.status !== 'With ACKO'
+  ) {
+    entries.push(
+      statusChange(
+        'update',
+        story.handlerNote?.date ?? claim.raisedOn,
+        story.handlerNote?.body ?? 'ACKO can cover part of this claim. The customer pays the rest.',
+        'In review with ACKO',
+        'Partially approved',
+      ),
+    );
+  }
+
+  for (const note of notes) {
+    entries.push({
+      id: note.id,
+      kind: 'note',
+      actor: note.from === 'acko' ? ACKO_TEAM : note.author,
+      at: note.at,
+      badge: 'Note added',
+      tone: 'neutral',
+      body: note.body,
+    });
+  }
+
+  return entries;
+}
+
+const ACTIVITY_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+function activityTimestamp(at: string): number {
+  if (/^today\b/i.test(at.trim())) return Date.now();
+  const match = at.match(/(\d{1,2})\s+([A-Za-z]{3,})/);
+  if (!match) return 0;
+  const month = ACTIVITY_MONTHS.indexOf(match[2].slice(0, 3).toLowerCase());
+  if (month < 0) return 0;
+  const now = new Date();
+  const date = new Date(now.getFullYear(), month, Number(match[1]));
+  if (date.getTime() > now.getTime() + 86400000) date.setFullYear(now.getFullYear() - 1);
+  const time = at.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+  if (time) {
+    let hour = Number(time[1]) % 12;
+    if (time[3].toLowerCase() === 'pm') hour += 12;
+    date.setHours(hour, Number(time[2]));
+  }
+  return date.getTime();
+}
+
+function lastActivityLabel(at: string): string {
+  if (/^today\b/i.test(at.trim())) return 'Last status update today';
+  const match = at.match(/(\d{1,2})\s+([A-Za-z]{3,})/);
+  if (!match) return 'Last status update today';
+  const month = ACTIVITY_MONTHS.indexOf(match[2].slice(0, 3).toLowerCase());
+  if (month < 0) return 'Last status update today';
+  const today = new Date();
+  const date = new Date(today.getFullYear(), month, Number(match[1]));
+  if (date.getTime() > today.getTime()) date.setFullYear(today.getFullYear() - 1);
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((startToday - startDate) / 86400000);
+  if (days <= 0) return 'Last status update today';
+  if (days === 1) return 'Last status update 1 day ago';
+  return `Last status update ${days} days ago`;
+}
+
+function timelineTitle(entry: ActivityEntry): string {
+  if (entry.toStatus) return entry.toStatus;
+  if (entry.kind === 'submission') return 'Documents uploaded by dealer';
+  return entry.badge;
+}
+
+function StatusTimeline({ entries }: { entries: ActivityEntry[] }) {
+  const events = entries.filter((entry) => entry.kind !== 'note').reverse();
+  if (events.length === 0) {
+    return <p className="text-sm text-pagination-text-muted">No status updates yet.</p>;
+  }
+
+  return (
+    <ol className="relative flex flex-col">
+      <span className="bg-claims-management-table-border absolute top-3 bottom-3 left-[3px] w-px" aria-hidden />
+      {events.map((entry) => (
+        <li key={entry.id} className="relative flex gap-3 py-2">
+          <span className="bg-endorse-policy-badge-success-text relative z-10 mt-1.5 size-2 shrink-0 rounded-full" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-pagination-text">{timelineTitle(entry)}</p>
+            {entry.body ? (
+              <p className="text-sm leading-5 text-pagination-text-muted">{entry.body}</p>
+            ) : null}
+            <p className="text-sm leading-5 text-pagination-text-muted">{activityWhen(entry.at)}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CommunicationLog({ entries }: { entries: ActivityEntry[] }) {
+  const notes = entries.filter((entry) => entry.kind === 'note');
+  if (notes.length === 0) {
+    return <p className="text-sm text-pagination-text-muted">No notes yet. Write to ACKO to send the first one.</p>;
+  }
+
+  return (
+    <ol className="flex flex-col">
+      {notes.map((entry) => {
+        const fromAcko = entry.actor === ACKO_TEAM;
+        return (
+          <li key={entry.id} className="border-claims-management-table-border flex items-start gap-3 border-b py-3 last:border-b-0">
+            <span className="bg-create-claim-button/10 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md">
+              {fromAcko ? (
+                <img src="/images/acko-mark.svg" alt="" className="h-[14px] w-[18px]" />
+              ) : (
+                <User className="text-create-claim-button size-3.5" strokeWidth={1.75} />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-pagination-text">{fromAcko ? 'ACKO claims team' : entry.actor}</p>
+              {entry.body ? <p className="text-sm leading-5 text-pagination-text">{entry.body}</p> : null}
+            </div>
+            <time className="shrink-0 text-sm text-pagination-text-muted">{activityWhen(entry.at)}</time>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 function toDocumentRow(seed: DocumentSeed, uploadedBy: string): ClaimDocumentRow {
@@ -821,14 +1157,6 @@ function toDocumentRow(seed: DocumentSeed, uploadedBy: string): ClaimDocumentRow
     actions: [{ type: 'view' }, { type: 'download' }],
     document: { data: [] },
   };
-}
-
-function informationColumns(items: { label: string; value: string }[]) {
-  const midpoint = Math.ceil(items.length / 2);
-  return [
-    { id: 'left', items: items.slice(0, midpoint) },
-    { id: 'right', items: items.slice(midpoint) },
-  ].filter((column) => column.items.length > 0);
 }
 
 function rowsFromStory(story: ClaimStory): UploadDocumentsRow[] {
@@ -851,7 +1179,6 @@ export default function DealershipClaimDetail() {
   const { partner } = useParams<{ partner: string }>();
   const searchParams = useSearchParams();
   const claimNumber = searchParams.get('claimNumber')?.trim() ?? '';
-  const { userProfile } = useUserProfileStore();
   const raisedClaims = useRaisedClaimsStore((state) => state.claims);
   const hydrateRaisedClaims = useRaisedClaimsStore((state) => state.hydrate);
   const claim = useMemo(
@@ -862,18 +1189,19 @@ export default function DealershipClaimDetail() {
       overviewClaim(claimNumber),
     [claimNumber, raisedClaims],
   );
-  const [tab, setTab] = useState(searchParams.get('tab') === 'documents' ? 'documents' : 'claim-overview');
+  const [tab, setTab] = useState('claim-information');
+  const [activityPane, setActivityPane] = useState<'status' | 'communication'>('status');
+  const [raiseOpen, setRaiseOpen] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadRows, setUploadRows] = useState<UploadDocumentsRow[]>([]);
   const [submittedDocs, setSubmittedDocs] = useState<DocumentSeed[]>([]);
   const [claimsReady, setClaimsReady] = useState(false);
   const [messagesReady, setMessagesReady] = useState(false);
   const [threads, setThreads] = useState<Record<string, ClaimMessage[]>>({});
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [justSentOpen, setJustSentOpen] = useState(false);
   const [note, setNote] = useState('');
-  const replyTimer = useRef<number | null>(null);
+  const [previewDocument, setPreviewDocument] = useState<string | null>(null);
 
   useEffect(() => {
     hydrateRaisedClaims();
@@ -881,14 +1209,7 @@ export default function DealershipClaimDetail() {
   }, [hydrateRaisedClaims]);
 
   useEffect(() => {
-    const stored = readClaimMessages();
-    const completed = Object.fromEntries(
-      Object.entries(stored).map(([id, messages]) => [
-        id,
-        messages[0]?.from === 'dealership' ? [ackoReply(messages[0]), ...messages] : messages,
-      ]),
-    );
-    setThreads(completed);
+    setThreads(readClaimMessages());
     setMessagesReady(true);
   }, []);
 
@@ -897,25 +1218,33 @@ export default function DealershipClaimDetail() {
     window.sessionStorage.setItem(CLAIM_MESSAGE_STORAGE_KEY, JSON.stringify(threads));
   }, [messagesReady, threads]);
 
-  useEffect(
-    () => () => {
-      if (replyTimer.current) window.clearTimeout(replyTimer.current);
-    },
-    [],
-  );
-
   const story = useMemo(() => (claim ? storyFor(claim) : null), [claim]);
 
   useEffect(() => {
-    setTab(searchParams.get('tab') === 'documents' ? 'documents' : 'claim-overview');
+    setTab('claim-information');
+    setActivityPane('status');
+    setRaiseOpen(false);
     setRequestSent(false);
     setUploadOpen(false);
     setSubmittedDocs([]);
     setUploadRows(story ? rowsFromStory(story) : []);
-    setComposeOpen(false);
-    setJustSentOpen(false);
     setNote('');
-  }, [claimNumber, story]);
+  }, [claimNumber, searchParams, story]);
+
+  const openOnDocuments = searchParams.get('tab') === 'documents';
+  const waitingForDocuments = claim?.filter === 'documents' || claim?.filter === 'invoice-due';
+
+  useEffect(() => {
+    if (tab !== 'claim-information' || (!waitingForDocuments && !openOnDocuments)) return;
+    const frame = window.requestAnimationFrame(() => {
+      const section = document.getElementById('documents');
+      const scroller = section?.closest('main');
+      if (!section || !scroller) return;
+      const top = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+      scroller.scrollTo({ top, behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [claim?.id, openOnDocuments, tab, waitingForDocuments]);
 
   if (!claimsReady) {
     return null;
@@ -944,22 +1273,42 @@ export default function DealershipClaimDetail() {
   ];
   const showRequest = Boolean(story.request) && !requestSent;
   const thread = threads[claim.id] ?? [];
-  const waitingOnAcko = thread[0]?.from === 'dealership';
-  const handlerNote = handlerNoteItem(story);
-  const statusItems = timelineFor(claim);
-  const communicationItems = [...messageItems(thread), ...(handlerNote ? [handlerNote] : [])].map(
-    (item, index) => ({ ...item, isActive: index === 0 }),
+  const needsDocuments = claim.filter === 'documents' || claim.filter === 'invoice-due';
+  const claimantRows = [
+    { label: 'Name', value: claim.customer },
+    { label: 'Vehicle', value: claim.vehicle },
+    { label: 'VIN', value: story.vin },
+    { label: 'Policy', value: story.policy },
+    { label: 'Plan', value: 'Battery extended warranty' },
+    { label: 'Coverage', value: 'Battery' },
+  ];
+  const dealershipName =
+    PROTOTYPE_DEALERSHIPS.find((dealership) => dealership.id === partner)?.display_name ?? 'Dealership';
+  const notes: NoteStep[] = [
+    ...claimConversation(claim, story).map((message) => ({
+      ...message,
+      author: message.from === 'acko' ? 'ACKO' : dealershipName,
+    })),
+    ...[...thread].reverse().map((message) => ({
+      id: message.id,
+      from: message.from,
+      author: message.author,
+      body: message.body,
+      at: message.at,
+    })),
+  ];
+  const activity = claimActivity(
+    claim,
+    story,
+    requestSent,
+    submittedDocs,
+    notes,
+    dealershipName,
   );
-
-  const openMessage = () => {
-    if (waitingOnAcko) {
-      setJustSentOpen(true);
-      return;
-    }
-    setNote('');
-    setComposeOpen(true);
-  };
-
+  const latestActivity = activity.reduce<ActivityEntry | undefined>((latest, entry) => {
+    if (!latest || activityTimestamp(entry.at) >= activityTimestamp(latest.at)) return entry;
+    return latest;
+  }, undefined);
   const sendNote = () => {
     const body = note.trim();
     if (!body) return;
@@ -967,7 +1316,7 @@ export default function DealershipClaimDetail() {
     const sent: ClaimMessage = {
       id: `note-${Date.now()}`,
       from: 'dealership',
-      author: getPrototypeFirstName(userProfile?.email || getPrototypeEmail()),
+      author: dealershipName,
       body,
       at: messageTime(),
     };
@@ -976,189 +1325,219 @@ export default function DealershipClaimDetail() {
       [claimId]: [sent, ...(current[claimId] ?? [])],
     }));
     setNote('');
-    setComposeOpen(false);
-    setTab('communication-log');
-    if (replyTimer.current) window.clearTimeout(replyTimer.current);
-    replyTimer.current = window.setTimeout(() => {
-      setThreads((current) => {
-        const existing = current[claimId] ?? [];
-        if (existing[0]?.id !== sent.id) return current;
-        return { ...current, [claimId]: [ackoReply(sent), ...existing] };
-      });
-    }, 1800);
+    setRaiseOpen(false);
+    setTab('activity-log');
+    setActivityPane('communication');
+  };
+
+  const openRaise = () => {
+    setRaiseOpen(true);
   };
 
   return (
     <div className={PAGE_LAYOUT_CLASS}>
       <Breadcrumbs />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={PAGE_TITLE_CLASS}>Claim: {claim.id}</h1>
-          <Badge className={cn('border px-2 py-0.5 text-xs font-medium', STATUS_CLASS[claim.status])}>
-            {claim.status}
-          </Badge>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className={PAGE_TITLE_CLASS}>{claim.id}</h1>
+            <Badge className={cn('border px-2 py-0.5 text-xs font-medium', STATUS_CLASS[claim.status])}>
+              {claim.status}
+            </Badge>
+          </div>
+          {latestActivity ? (
+            <p className="text-sm text-pagination-text-muted">{lastActivityLabel(latestActivity.at)}</p>
+          ) : null}
         </div>
-        <Button
-          type="button"
-          onClick={openMessage}
-          className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover h-8 gap-1.5 rounded-full px-4 text-sm font-medium"
-        >
-          <Flag className="size-3.5 opacity-80" strokeWidth={1.75} />
-          Raise to ACKO
+        <Button type="button" variant="outline" onClick={openRaise} className="h-9 px-4 text-sm font-medium">
+          Write to ACKO
         </Button>
       </div>
 
       <SegmentedTabs
         value={tab}
         onValueChange={setTab}
-        tabs={TABS}
-        className="min-h-12 w-full max-w-5xl py-3"
+        tabs={[
+          { value: 'claim-information', label: 'Claim information' },
+          { value: 'activity-log', label: 'Activity log' },
+        ]}
+        className="min-h-12 w-full py-0"
         triggerClassName="h-10 px-2 py-4"
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          {tab === 'claim-overview' ? (
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className={cn('flex min-w-0 flex-col gap-4 lg:col-span-2', needsDocuments && 'pb-[45vh]')}>
+          {tab === 'claim-information' ? (
             <>
-              <InformationCard
-                title="Claim summary"
-                columns={informationColumns([
-                  { label: 'Claim number', value: claim.id },
-                  { label: 'Raised on', value: claim.raisedOn },
-                  { label: 'Policy', value: story.policy },
-                  { label: 'Plan', value: 'Battery extended warranty' },
-                  { label: 'Coverage', value: 'Battery' },
-                  { label: 'Vehicle', value: claim.vehicle },
-                  { label: 'Registration', value: claim.registration },
-                  { label: 'VIN', value: story.vin },
-                  { label: 'Odometer', value: story.odometer },
-                  { label: 'Job card', value: story.jobCard },
-                  { label: 'Battery identification number', value: story.bin },
-                ])}
-              />
-              <InformationCard
-                title="What happened"
-                columns={informationColumns([
-                  { label: 'What the customer reported', value: story.observation },
-                  { label: 'When it failed', value: story.failedOn },
-                  { label: 'Closest failure match', value: story.closestMatch },
-                ])}
-              />
-            </>
-          ) : null}
-
-          {tab === 'claimant-information' ? (
-            <InformationCard
-              title="Claimant"
-              columns={informationColumns([
-                { label: 'Name', value: claim.customer },
-                { label: 'Mobile', value: story.phone },
-                { label: 'Vehicle', value: claim.vehicle },
-                { label: 'Registration', value: claim.registration },
-                { label: 'Policy', value: story.policy },
-                { label: 'Plan', value: 'Battery extended warranty' },
-              ])}
-            />
-          ) : null}
-
-          {tab === 'communication-log' ? (
-            <StatusTimeline
-              header={
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-xl font-semibold leading-7 text-pagination-text">Communication log</h2>
-                  <p className="text-sm font-normal text-pagination-text-muted">
-                    Notes written to ACKO, and the replies that come back.
-                  </p>
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold text-pagination-text">What happened</h2>
+                <div className="border-claims-management-table-border flex flex-col gap-4 rounded-lg border bg-white px-5 py-4">
+                  <div className="flex flex-col gap-1">
+                    <p className="text-xs text-pagination-text-muted">What the customer reported</p>
+                    <p className="text-sm font-semibold leading-5 break-words text-pagination-text">{story.observation}</p>
+                  </div>
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">When it failed</dt>
+                    <dd className="text-sm font-semibold text-pagination-text">{story.failedOn}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">Closest failure match</dt>
+                    <dd className="text-sm font-semibold text-pagination-text">{story.closestMatch}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">Odometer reading</dt>
+                    <dd className="text-sm font-semibold break-words text-pagination-text">{story.odometer}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">Job card</dt>
+                    <dd className="text-sm font-semibold break-words text-pagination-text">{story.jobCard}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">BIN</dt>
+                    <dd className="text-sm font-semibold break-words text-pagination-text">{story.bin}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">State of health</dt>
+                    <dd className="text-sm font-semibold text-pagination-text">{story.stateOfHealth}</dd>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                    <dt className="text-xs text-pagination-text-muted">Cell imbalance</dt>
+                    <dd className="text-sm font-semibold text-pagination-text">{story.cellImbalance}</dd>
+                    </div>
+                  </dl>
                 </div>
-              }
-              items={communicationItems}
-              emptyLabel="No notes yet. Use Raise to ACKO to write the first one."
-            />
-          ) : null}
+              </section>
 
-          {tab === 'documents' ? (
-            <div className="flex flex-col gap-4">
-              {showRequest && story.request ? (
-                <UploadRequiredBanner
-                  title={story.request.title}
-                  description={story.request.description}
-                  actionLabel={story.request.actionLabel}
-                  onActionClick={() => setUploadOpen(true)}
-                />
-              ) : null}
-              <div className="flex flex-col gap-3">
-                <h2 className="text-xl font-semibold leading-7 text-pagination-text">
-                  Documents uploaded
-                </h2>
-                <ClaimDetailsTable variant="documents" data={documents} />
+              <section id="documents" className="flex scroll-mt-4 flex-col gap-3">
+                <h2 className="text-lg font-semibold text-pagination-text">Documents</h2>
+                {needsDocuments && showRequest && story.request ? (
+                  <UploadRequiredBanner
+                    title={story.request.title}
+                    description={story.request.description}
+                    actionLabel={story.request.actionLabel}
+                    onActionClick={() => setUploadOpen(true)}
+                  />
+                ) : (
+                  <p className="text-sm text-pagination-text-muted">
+                    {needsDocuments
+                      ? 'The requested document is with Acko.'
+                      : 'No further document is needed right now.'}
+                  </p>
+                )}
+                <ul className="border-claims-management-table-border overflow-hidden rounded-lg border bg-white">
+                  {documents.map((document) => (
+                    <li
+                      key={document.id}
+                      className="border-claims-management-table-border flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0"
+                    >
+                      <p className="min-w-0 truncate text-sm font-semibold text-pagination-text">{document.label}</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setPreviewDocument(document.label)}
+                        className="h-9 shrink-0 px-4 text-sm font-medium"
+                      >
+                        Preview
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          ) : (
+            <section className="border-claims-management-table-border flex flex-col rounded-lg border bg-white p-6">
+              <div className="border-claims-management-table-border flex gap-6 border-b">
+                <button
+                  type="button"
+                  onClick={() => setActivityPane('status')}
+                  className={cn(
+                    'border-b-2 py-2 text-sm',
+                    activityPane === 'status'
+                      ? 'border-create-claim-button font-medium text-pagination-text'
+                      : 'border-transparent text-pagination-text-muted',
+                  )}
+                >
+                  Status timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivityPane('communication')}
+                  className={cn(
+                    'border-b-2 py-2 text-sm',
+                    activityPane === 'communication'
+                      ? 'border-create-claim-button font-medium text-pagination-text'
+                      : 'border-transparent text-pagination-text-muted',
+                  )}
+                >
+                  Communication log
+                </button>
+              </div>
+              <div className="pt-6">
+                {activityPane === 'status' ? <StatusTimeline entries={activity} /> : <CommunicationLog entries={activity} />}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <CreateClaimPolicySidebar
+          rows={claimantRows}
+          aria-label="Claimant information"
+          className={CREATE_CLAIM_POLICY_SIDEBAR_CLASS}
+        />
+      </div>
+
+      <Dialog open={previewDocument != null} onOpenChange={(open) => !open && setPreviewDocument(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{previewDocument}</DialogTitle>
+            <DialogDescription>Preview</DialogDescription>
+          </DialogHeader>
+          {previewDocument ? (
+            <div className="border-pagination-border mx-auto flex w-full max-w-sm flex-col gap-3 rounded-md border bg-slate-50 p-5 shadow-xs">
+              <p className="text-xs text-pagination-text-muted">
+                {readingDocumentPreview(previewDocument)?.page ?? 'Page 1'}
+              </p>
+              <div className="rounded-md bg-violet-100 px-3 py-2 text-sm text-pagination-text ring-2 ring-violet-400">
+                <p>{readingDocumentPreview(previewDocument)?.highlight ?? previewDocument}</p>
               </div>
             </div>
           ) : null}
-
-        </div>
-
-        <StatusTimeline title="Status timeline" items={statusItems} emptyLabel="No status updates yet." />
-      </div>
-
-      <Dialog open={justSentOpen} onOpenChange={setJustSentOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>You just sent a note</DialogTitle>
-            <DialogDescription>
-              ACKO has your note on {claim.id}. You can send another if there is more to add.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setJustSentOpen(false)}>
-              Close
-            </Button>
-            <Button
-              type="button"
-              className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover"
-              onClick={() => {
-                setJustSentOpen(false);
-                setNote('');
-                setComposeOpen(true);
-              }}
-            >
-              Send another note
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={composeOpen}
-        onOpenChange={(open) => {
-          setComposeOpen(open);
-          if (!open) setNote('');
-        }}
-      >
-        <DialogContent className="max-w-lg">
+      <Dialog open={raiseOpen} onOpenChange={setRaiseOpen}>
+        <DialogContent
+          className="max-w-lg"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            noteRef.current?.focus();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>Raise to ACKO</DialogTitle>
+            <DialogTitle>Write to ACKO</DialogTitle>
             <DialogDescription>
-              Add a note for {claim.id}. It shows in the communication log, and ACKO’s reply shows there too.
+              Write to ACKO. After you send it, the note appears in the communication log.
             </DialogDescription>
           </DialogHeader>
-          <label className="flex flex-col gap-2 text-sm font-medium text-pagination-text">
-            Note
+          <label className="flex flex-col gap-2 text-sm font-medium text-pagination-text" htmlFor="acko-note">
+            Write to ACKO
             <Textarea
+              ref={noteRef}
+              id="acko-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="What should ACKO know?"
               className="min-h-24"
             />
           </label>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setComposeOpen(false)}>
-              Cancel
-            </Button>
+          <DialogFooter className="sm:justify-between">
+            <p className="text-sm text-pagination-text-muted">Your note is sent as the dealership. ACKO replies here, usually within 1–2 hours.</p>
             <Button
               type="button"
               disabled={!note.trim()}
-              className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover"
               onClick={sendNote}
+              className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover h-12 px-4 text-sm font-medium"
             >
               Send note
             </Button>

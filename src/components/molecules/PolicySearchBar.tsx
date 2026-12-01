@@ -5,31 +5,41 @@ import { SearchIcon, XIcon } from 'lucide-react';
 
 import SimpleSelect from '@/components/molecules/SimpleSelect';
 import { Input } from '@/components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
 import { SelectOption } from '@/lib/types/Global';
 
 type PolicySearchBarProps = {
-  filterValue: string;
-  filterOptions: SelectOption[];
-  onFilterChange: (value: string) => void;
+  filterValue?: string;
+  filterOptions?: SelectOption[];
+  onFilterChange?: (value: string) => void;
+  showFilter?: boolean;
   query: string;
   onQueryChange: (value: string) => void;
   onSearch?: () => void;
   onClear?: () => void;
   /** When set, overrides the placeholder derived from the selected filter label. */
   inputPlaceholder?: string;
+  inputAriaLabel?: string;
   className?: string;
 };
 
 export default function PolicySearchBar({
   filterValue,
-  filterOptions,
+  filterOptions = [],
   onFilterChange,
+  showFilter = true,
   query,
   onQueryChange,
   onSearch = () => {},
   onClear,
   inputPlaceholder,
+  inputAriaLabel,
   className,
 }: PolicySearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,15 +71,44 @@ export default function PolicySearchBar({
   const showClear = query.length > 0;
   const showSearchIcon = !showClear;
 
+  if (!showFilter) {
+    return (
+      <InputGroup className={cn('h-12', className)}>
+        <InputGroupInput
+          ref={inputRef}
+          value={query}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholderText}
+          aria-label={inputAriaLabel ?? placeholderText}
+        />
+        <InputGroupAddon align="inline-end">
+          {showSearchIcon ? (
+            <InputGroupButton type="button" size="icon-sm" aria-label="Search" onClick={handleSearchClick}>
+              <SearchIcon />
+            </InputGroupButton>
+          ) : null}
+          {showClear ? (
+            <InputGroupButton type="button" size="icon-sm" aria-label="Clear search" onClick={handleClear}>
+              <XIcon />
+            </InputGroupButton>
+          ) : null}
+        </InputGroupAddon>
+      </InputGroup>
+    );
+  }
+
   return (
     <div className={cn('flex h-12 w-full items-center gap-4', className)}>
-      <SimpleSelect
-        value={filterValue}
-        options={filterOptions}
-        onValueChange={onFilterChange}
-        className="min-h-12 w-policy-search-select-width rounded-md border-policy-search-border bg-white px-4 py-2 text-sm font-medium leading-normal text-policy-search-text shadow-policy-search"
-        contentClassName="min-w-policy-search-select-width"
-      />
+      {showFilter && filterValue && onFilterChange ? (
+        <SimpleSelect
+          value={filterValue}
+          options={filterOptions}
+          onValueChange={onFilterChange}
+          className="min-h-12 w-policy-search-select-width rounded-md border-policy-search-border bg-white px-4 py-2 text-sm font-medium leading-normal text-policy-search-text shadow-policy-search"
+          contentClassName="min-w-policy-search-select-width"
+        />
+      ) : null}
       <div className="relative flex-1">
         <Input
           ref={inputRef}
@@ -77,6 +116,7 @@ export default function PolicySearchBar({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholderText}
+          aria-label={inputAriaLabel ?? placeholderText}
           className="h-12 rounded-md border-policy-search-border bg-white px-4 py-2 pr-10 text-sm font-normal leading-normal text-policy-search-text shadow-policy-search"
         />
         {showSearchIcon && (

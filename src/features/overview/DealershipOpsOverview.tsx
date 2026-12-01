@@ -19,8 +19,13 @@ export type ClaimStatus =
   | 'Not covered'
   | 'Not approved'
   | 'Partly approved'
+  | 'Partially approved'
   | 'Query raised'
   | 'Rejected'
+  | 'Claim rejected'
+  | 'Claim approved · Invoice due'
+  | 'Payment complete'
+  | 'Need additional documents'
   | 'Closed'
   | 'Closed · reopenable';
 
@@ -51,7 +56,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 02 EV 4410',
     raisedOn: '26 Sep',
-    status: 'Documents requested',
+    status: 'Need additional documents',
     filter: 'documents',
   },
   {
@@ -60,7 +65,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather Rizta Z',
     registration: 'KA 51 EV 7781',
     raisedOn: '7 Oct',
-    status: 'Documents requested',
+    status: 'Need additional documents',
     filter: 'documents',
   },
   {
@@ -69,7 +74,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 03 EV 9021',
     raisedOn: '14 Oct',
-    status: 'Invoice due',
+    status: 'Claim approved · Invoice due',
     filter: 'invoice-due',
   },
   {
@@ -96,7 +101,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450 Apex',
     registration: 'KA 01 EV 8820',
     raisedOn: '22 Sep',
-    status: 'Paid',
+    status: 'Payment complete',
     filter: 'paid',
   },
   {
@@ -105,7 +110,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 04 EV 6612',
     raisedOn: '18 Sep',
-    status: 'Rejected',
+    status: 'Claim rejected',
     filter: 'rejected',
   },
   {
@@ -136,8 +141,7 @@ export const STATUS_CLASS: Record<ClaimStatus, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
-  'Payment pending':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'Payment pending': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   'In review with ACKO': 'border-transparent bg-secondary text-pagination-text',
   'With ACKO': 'border-transparent bg-secondary text-pagination-text',
   'Payment on the way': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
@@ -151,16 +155,26 @@ export const STATUS_CLASS: Record<ClaimStatus, string> = {
   Rejected:
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   Closed: 'border-transparent bg-secondary text-pagination-text',
+  'Need additional documents':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Claim approved · Invoice due':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'Payment complete':
+    'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Claim rejected':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Partially approved':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
 };
 
 export const CLAIM_FILTERS: { id: ClaimFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'in-review', label: 'In review with ACKO' },
-  { id: 'documents', label: 'Documents requested' },
-  { id: 'invoice-due', label: 'Invoice due' },
+  { id: 'documents', label: 'Need additional documents' },
+  { id: 'invoice-due', label: 'Claim approved · Invoice due' },
   { id: 'payment-pending', label: 'Payment pending' },
-  { id: 'paid', label: 'Paid' },
-  { id: 'rejected', label: 'Rejected' },
+  { id: 'paid', label: 'Payment complete' },
+  { id: 'rejected', label: 'Claim rejected' },
   { id: 'closed', label: 'Closed' },
 ];
 

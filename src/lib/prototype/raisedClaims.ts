@@ -26,23 +26,23 @@ function normalizeClaim(claim: OngoingClaim): OngoingClaim {
     return { ...claim, status: 'Payment pending', filter: 'payment-pending' };
   }
   if (legacyStatus === 'Approved · invoices due' || legacyStatus === 'Invoice due') {
-    return { ...claim, status: 'Invoice due', filter: 'invoice-due' };
+    return { ...claim, status: 'Claim approved · Invoice due', filter: 'invoice-due' };
   }
   if (
     legacyStatus === 'Acko needs documents' ||
     legacyStatus === 'Document requested' ||
     legacyStatus === 'Documents requested'
   ) {
-    return { ...claim, status: 'Documents requested', filter: 'documents' };
+    return { ...claim, status: 'Need additional documents', filter: 'documents' };
   }
   if (legacyStatus === 'Not covered' || legacyStatus === 'Rejected') {
-    return { ...claim, status: 'Rejected', filter: 'rejected' };
+    return { ...claim, status: 'Claim rejected', filter: 'rejected' };
   }
   if (legacyStatus === 'Closed · reopenable' || legacyStatus === 'Closed') {
     return { ...claim, status: 'Closed', filter: 'closed' };
   }
   if (legacyStatus === 'Paid') {
-    return { ...claim, status: 'Paid', filter: 'paid' };
+    return { ...claim, status: 'Payment complete', filter: 'paid' };
   }
   return claim;
 }

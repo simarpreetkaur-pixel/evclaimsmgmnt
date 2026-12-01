@@ -43,7 +43,7 @@ const SURFACE_CLASS =
 
 const BADGE_CLASS: Record<string, string> = {
   'ACKO needs documents':
-    'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Approved · invoice due':
     'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
   'Upload invoice':
@@ -55,6 +55,19 @@ const BADGE_CLASS: Record<string, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Query raised': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   Paid: 'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Need additional documents':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Claim approved · Invoice due':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'Payment pending': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
+  'Payment complete':
+    'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Claim rejected':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Partially approved':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'In review with ACKO': 'border-transparent bg-secondary text-pagination-text',
+  Closed: 'border-transparent bg-secondary text-pagination-text',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
 };
@@ -116,7 +129,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
       {variant === 'ops' ? (
         <div className="grid gap-4 md:grid-cols-3">
           <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
-          <MetricCard label="Uploads due" value="5" detail="3 documents · 2 invoices" tone="danger" />
+          <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="accent" />
           <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
         </div>
       ) : null}
@@ -125,7 +138,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
-            <MetricCard label="Uploads due" value="5" detail="3 documents · 2 invoices" tone="danger" />
+            <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="danger" />
             <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
             <MetricCard
               label="Claims raised"
@@ -170,7 +183,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
       {variant !== 'owner' ? (
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold leading-none text-pagination-text">Needs your action</h2>
+          <h2 className="text-xl font-semibold leading-none text-pagination-text">Waiting on you</h2>
           <p className="text-sm text-pagination-text-muted">Claims waiting on you. Oldest first.</p>
         </div>
         {showUploads ? (
@@ -265,7 +278,7 @@ function MetricCard({
   label: string;
   value: string;
   detail: ReactNode;
-  tone?: 'danger' | 'good';
+  tone?: 'danger' | 'good' | 'accent';
 }) {
   return (
     <div className={cn(SURFACE_CLASS, 'flex flex-col gap-1 px-5 py-4')}>
@@ -276,6 +289,7 @@ function MetricCard({
           'text-sm',
           tone === 'danger' && 'text-red-600',
           tone === 'good' && 'text-emerald-600',
+          tone === 'accent' && 'text-create-claim-button',
           !tone && 'text-pagination-text-muted',
         )}
       >
@@ -392,6 +406,14 @@ function BarChart({
   );
 }
 
+function actionIdentity(item: ActionItem) {
+  const [model, registration, claimId] = item.vehicle.split(' · ');
+  return {
+    registration: registration || item.vehicle,
+    summary: [item.customer, model, claimId || item.id].filter(Boolean).join(' · '),
+  };
+}
+
 function ActionCard({
   item,
   partner,
@@ -401,15 +423,16 @@ function ActionCard({
   partner: string;
   source: DataSource;
 }) {
+  const identity = actionIdentity(item);
   return (
     <li>
       <article className={cn(SURFACE_CLASS, 'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between')}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-pagination-text">{item.customer}</h3>
+            <h3 className="text-base font-semibold text-pagination-text">{identity.registration}</h3>
             <Badge className={cn('border px-2 py-0.5 text-xs font-medium', BADGE_CLASS[item.badge])}>{item.badge}</Badge>
           </div>
-          <p className="mt-1 text-sm text-pagination-text-muted">{item.vehicle}</p>
+          <p className="mt-1 text-sm text-pagination-text-muted">{identity.summary}</p>
           <p className="mt-2 text-sm leading-5 text-pagination-text">{item.detail}</p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">

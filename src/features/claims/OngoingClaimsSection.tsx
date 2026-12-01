@@ -34,6 +34,19 @@ const BADGE_CLASS: Record<string, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Query raised': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   Paid: 'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Need additional documents':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Claim approved · Invoice due':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'Payment pending': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
+  'Payment complete':
+    'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Claim rejected':
+    'border-transparent bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
+  'Partially approved':
+    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'In review with ACKO': 'border-transparent bg-secondary text-pagination-text',
+  Closed: 'border-transparent bg-secondary text-pagination-text',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
 };
@@ -64,7 +77,7 @@ export function OngoingClaimsSection() {
       customer: claim.customer,
       vehicle: `${claim.vehicle} · ${claim.registration}`,
       raised: claim.raisedOn,
-      status: 'With ACKO',
+      status: 'In review with ACKO',
       actor: 'ACKO' as const,
       next: 'In review',
       bucket: 'acko' as const,

@@ -10,15 +10,21 @@ import { AppImage } from '@/components/atoms/AppImage';
 import ErrorCard from '@/components/molecules/ErrorCard';
 import PolicySearchBar from '@/components/molecules/PolicySearchBar';
 
-const VEHICLE_SEARCH_OPTIONS = [
-  { value: 'registration_number', label: 'Registration number' },
-  { value: 'vin', label: 'VIN' },
-  { value: 'policy_number', label: 'Policy number' },
-  { value: 'customer_mobile', label: 'Customer mobile number' },
+const MATCHED_VEHICLE_QUERIES = [
+  '1233',
+  'KA 03 AB 2190',
+  'KA 02 EV 1233',
+  'MD626AM12R1A1233',
+  'ATH-BAT-1233',
+  '98450 11233',
 ];
-
-const MATCHED_VEHICLE_QUERY = '1233';
 const OUT_OF_WARRANTY_QUERY = '1234';
+const VEHICLE_SEARCH_PLACEHOLDER =
+  'Registration number, VIN, policy number, or customer mobile number';
+
+function searchKey(value: string) {
+  return value.replace(/[\s-]/g, '').toLowerCase();
+}
 const FIND_VEHICLE_DELAY_MS = 2500;
 
 export const MATCHED_VEHICLE_DETAILS = [
@@ -64,14 +70,12 @@ export function CreateClaimFindVehicleStep({
   onMatchedChange,
 }: CreateClaimFindVehicleStepProps) {
   const dms = useDmsIntegrated();
-  const [filterValue, setFilterValue] = useState(VEHICLE_SEARCH_OPTIONS[0].value);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [searching, setSearching] = useState(false);
   const [matched, setMatched] = useState(false);
   const [outOfWarranty, setOutOfWarranty] = useState(false);
   const searchTimer = useRef<number | null>(null);
-  const selectedLabel = VEHICLE_SEARCH_OPTIONS.find((option) => option.value === filterValue)?.label;
 
   useEffect(() => {
     return () => {
@@ -106,11 +110,12 @@ export function CreateClaimFindVehicleStep({
     setSearchAttempted(false);
     setMatched(false);
     setOutOfWarranty(false);
+    const key = searchKey(value);
     searchTimer.current = window.setTimeout(() => {
       setSearching(false);
       setSearchAttempted(true);
-      setMatched(value === MATCHED_VEHICLE_QUERY);
-      setOutOfWarranty(value === OUT_OF_WARRANTY_QUERY);
+      setMatched(MATCHED_VEHICLE_QUERIES.some((query) => searchKey(query) === key));
+      setOutOfWarranty(key === searchKey(OUT_OF_WARRANTY_QUERY));
     }, FIND_VEHICLE_DELAY_MS);
   };
 
@@ -118,9 +123,7 @@ export function CreateClaimFindVehicleStep({
     <div className="flex flex-col gap-6">
       <div className="flex h-12 shrink-0 items-center gap-4">
         <PolicySearchBar
-          filterValue={filterValue}
-          filterOptions={VEHICLE_SEARCH_OPTIONS}
-          onFilterChange={setFilterValue}
+          showFilter={false}
           query={searchQuery}
           onQueryChange={(value) => {
             setSearchQuery(value);
@@ -134,17 +137,19 @@ export function CreateClaimFindVehicleStep({
           }}
           onSearch={() => runSearch(searchQuery)}
           className="h-12 min-w-0 flex-1"
-          inputPlaceholder={selectedLabel ? `Search for ${selectedLabel.toLowerCase()}` : 'Search'}
+          inputPlaceholder={VEHICLE_SEARCH_PLACEHOLDER}
+          inputAriaLabel={VEHICLE_SEARCH_PLACEHOLDER}
         />
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={!searchQuery.trim() || searching}
-          onClick={() => runSearch(searchQuery)}
-          className="h-12 shrink-0 px-4 text-sm font-medium shadow-xs"
-        >
-          Find my vehicle
-        </Button>
+        {!matched ? (
+          <Button
+            type="button"
+            disabled={!searchQuery.trim() || searching}
+            onClick={() => runSearch(searchQuery)}
+            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-12 shrink-0 px-4 text-sm font-medium"
+          >
+            Find my vehicle
+          </Button>
+        ) : null}
       </div>
       <div className="border-claims-management-table-border rounded-claims-management-table bg-card overflow-hidden border">
         {searching ? (
@@ -211,7 +216,7 @@ export function CreateClaimFindVehicleStep({
         {searchAttempted && !matched && !outOfWarranty ? (
           <div className="flex h-[40vh] justify-center">
             <ErrorCard
-              title={`No results found for ${selectedLabel?.toLowerCase()} "${searchQuery.trim()}"`}
+              title={`No results found for "${searchQuery.trim()}"`}
               className="border-none shadow-none"
             />
           </div>
@@ -222,7 +227,7 @@ export function CreateClaimFindVehicleStep({
           <Button
             type="button"
             onClick={onContinue}
-            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 gap-2 px-4 text-sm font-medium"
+            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-12 gap-2 px-4 text-sm font-medium"
           >
             Raise claim
             <ArrowRight className="size-4" />

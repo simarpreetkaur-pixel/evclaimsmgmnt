@@ -93,14 +93,6 @@ export function Sidebar() {
     }
     return true;
   });
-  const personaLabel =
-    persona === 'super'
-      ? 'Super profile'
-      : persona === 'owner'
-        ? 'Dealership owner'
-        : persona === 'kam'
-          ? 'KAM'
-          : 'Dealership ops';
   const userName = PROTOTYPE_MODE
     ? userProfile?.email
       ? getPrototypeFirstName(userProfile.email)
@@ -128,12 +120,6 @@ export function Sidebar() {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3">
-        {PROTOTYPE_MODE && persona ? (
-          <div className="bg-create-claim-button/10 mb-2 rounded-xl px-3 py-2">
-            <p className="text-create-claim-button/80 text-xs">Viewing as</p>
-            <p className="text-create-claim-button text-sm font-medium">{personaLabel}</p>
-          </div>
-        ) : null}
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const resolvedHref = `${dashboardBasePath}${item.href}`;
