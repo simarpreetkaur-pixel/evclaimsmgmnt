@@ -23,6 +23,7 @@ type PolicySearchBarProps = {
   onQueryChange: (value: string) => void;
   onSearch?: () => void;
   onClear?: () => void;
+  onFocus?: () => void;
   /** When set, overrides the placeholder derived from the selected filter label. */
   inputPlaceholder?: string;
   inputAriaLabel?: string;
@@ -38,6 +39,7 @@ export default function PolicySearchBar({
   onQueryChange,
   onSearch = () => {},
   onClear,
+  onFocus,
   inputPlaceholder,
   inputAriaLabel,
   className,
@@ -79,6 +81,7 @@ export default function PolicySearchBar({
           value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onFocus={onFocus}
           placeholder={placeholderText}
           aria-label={inputAriaLabel ?? placeholderText}
         />
@@ -115,6 +118,7 @@ export default function PolicySearchBar({
           value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onFocus={onFocus}
           placeholder={placeholderText}
           aria-label={inputAriaLabel ?? placeholderText}
           className="h-12 rounded-md border-policy-search-border bg-white px-4 py-2 pr-10 text-sm font-normal leading-normal text-policy-search-text shadow-policy-search"

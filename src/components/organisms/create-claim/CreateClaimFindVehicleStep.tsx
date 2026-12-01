@@ -31,6 +31,8 @@ function searchKey(value: string) {
   return value.replace(/[\s-]/g, '').toLowerCase();
 }
 const FIND_VEHICLE_DELAY_MS = 2500;
+const DEMO_SEARCH_QUERY = '1233';
+const DEMO_TYPE_INTERVAL_MS = 120;
 
 export const MATCHED_VEHICLE_DETAILS = [
   { label: 'Name', value: 'Rahul Menon' },
@@ -86,11 +88,17 @@ export function CreateClaimFindVehicleStep({
   const [matched, setMatched] = useState(false);
   const [outOfWarranty, setOutOfWarranty] = useState(false);
   const searchTimer = useRef<number | null>(null);
+  const typingTimer = useRef<number | null>(null);
+  const queryRef = useRef(searchQuery);
+  queryRef.current = searchQuery;
 
   useEffect(() => {
     return () => {
       if (searchTimer.current != null) {
         window.clearTimeout(searchTimer.current);
+      }
+      if (typingTimer.current != null) {
+        window.clearInterval(typingTimer.current);
       }
     };
   }, []);
@@ -115,6 +123,23 @@ export function CreateClaimFindVehicleStep({
       setSearchAttempted(true);
     }
   }, [scenario]);
+
+  const stopDemoTyping = () => {
+    if (typingTimer.current != null) {
+      window.clearInterval(typingTimer.current);
+      typingTimer.current = null;
+    }
+  };
+
+  const typeDemoQuery = () => {
+    if (scenario || queryRef.current.trim() || typingTimer.current != null) return;
+    let index = 0;
+    typingTimer.current = window.setInterval(() => {
+      index += 1;
+      setSearchQuery(DEMO_SEARCH_QUERY.slice(0, index));
+      if (index >= DEMO_SEARCH_QUERY.length) stopDemoTyping();
+    }, DEMO_TYPE_INTERVAL_MS);
+  };
 
   const clearSearchTimer = () => {
     if (searchTimer.current != null) {
@@ -152,7 +177,9 @@ export function CreateClaimFindVehicleStep({
         <PolicySearchBar
           showFilter={false}
           query={searchQuery}
+          onFocus={typeDemoQuery}
           onQueryChange={(value) => {
+            stopDemoTyping();
             setSearchQuery(value);
             if (!value.trim()) {
               clearSearchTimer();
