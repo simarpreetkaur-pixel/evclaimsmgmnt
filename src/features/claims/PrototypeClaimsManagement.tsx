@@ -37,10 +37,7 @@ export function PrototypeClaimsManagement() {
         subtitle="Open claims for this dealership, and who has to move each one next."
         actions={
           canRaise ? (
-            <Button
-              asChild
-              className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 rounded-full px-4 text-sm font-medium"
-            >
+            <Button asChild className="rounded-[6px] bg-[#6841e6] text-white shadow-none hover:bg-[#5c3acc]">
               <Link href={raiseClaimHref}>
                 <PlusIcon className="size-4" />
                 Raise a claim

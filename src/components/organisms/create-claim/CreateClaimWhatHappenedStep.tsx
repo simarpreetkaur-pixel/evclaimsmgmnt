@@ -38,7 +38,6 @@ const FAILURE_MATCHES = [
 
 const fieldClassName =
   'border-policy-search-border h-10 w-full bg-white px-3 text-sm shadow-policy-search';
-const MIN_OBSERVATION_LENGTH = 40;
 
 export type WhatHappenedDraft = {
   observation: string;
@@ -78,10 +77,9 @@ export function CreateClaimWhatHappenedStep({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [closestMatch, setClosestMatch] = useState('');
 
-  const observationLength = customerSaid.trim().length;
   const complete = useMemo(
-    () => observationLength >= MIN_OBSERVATION_LENGTH && failedOn != null && closestMatch.length > 0,
-    [closestMatch, failedOn, observationLength],
+    () => customerSaid.trim().length > 0 && failedOn != null && closestMatch.length > 0,
+    [closestMatch, customerSaid, failedOn],
   );
 
   return (
@@ -100,13 +98,6 @@ export function CreateClaimWhatHappenedStep({
         }}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-pagination-text">What happened?</h2>
-          <p className="text-sm leading-5 text-pagination-text-muted">
-            Filled in from your documents. Check each value, and choose the closest match yourself.
-          </p>
-        </div>
-
         <Field id="customer-said" label="What happened and when did you observe this?">
           <Textarea
             id="customer-said"
@@ -116,9 +107,6 @@ export function CreateClaimWhatHappenedStep({
             placeholder="In their own words — Hindi or Hinglish is fine"
             className="border-policy-search-border min-h-24 w-full bg-white px-3 py-2 text-sm shadow-policy-search"
           />
-          <p className="text-right text-xs text-pagination-text-muted">
-            {observationLength}/{MIN_OBSERVATION_LENGTH} characters
-          </p>
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -174,14 +162,14 @@ export function CreateClaimWhatHappenedStep({
             type="button"
             variant="outline"
             onClick={onBack}
-            className="border-policy-search-border h-9 bg-white px-4 text-sm font-medium shadow-policy-search"
+            className="border-policy-search-border h-12 bg-white px-4 text-sm font-medium shadow-policy-search"
           >
             Back
           </Button>
           <Button
             type="submit"
             disabled={!complete}
-            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 gap-2 px-4 text-sm font-medium"
+            className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-12 gap-2 px-4 text-sm font-medium"
           >
             Continue
             <ArrowRight className="size-4" />

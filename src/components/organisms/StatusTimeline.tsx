@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import InfoTooltip from '@/components/molecules/InfoTooltip';
 import { cn } from '@/lib/utils';
@@ -12,9 +12,24 @@ type StatusTimelineProps = {
   items: StatusTimelineItem[];
   className?: string;
   emptyLabel?: string;
+  highlightedId?: string | null;
 };
 
-export default function StatusTimeline({ title, header, items = [], className, emptyLabel }: StatusTimelineProps) {
+export default function StatusTimeline({
+  title,
+  header,
+  items = [],
+  className,
+  emptyLabel,
+  highlightedId,
+}: StatusTimelineProps) {
+  useEffect(() => {
+    if (!highlightedId) return;
+    document.querySelector(`[data-timeline-id="${CSS.escape(highlightedId)}"]`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [highlightedId]);
   if (items.length === 0 && !emptyLabel) return null;
 
   return (
@@ -46,7 +61,14 @@ export default function StatusTimeline({ title, header, items = [], className, e
               const isActive = item.isActive ?? index === 0;
 
               return (
-                <div key={item.id} className="relative flex flex-col gap-2 py-2">
+                <div
+                  key={item.id}
+                  data-timeline-id={item.id}
+                  className={cn(
+                    'relative flex flex-col gap-2 px-2 py-2',
+                    highlightedId === item.id && 'acko-reply-highlight',
+                  )}
+                >
                   {/* Timeline dot */}
                   <div
                     className={cn(

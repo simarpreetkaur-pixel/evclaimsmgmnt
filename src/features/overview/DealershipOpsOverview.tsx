@@ -19,8 +19,14 @@ export type ClaimStatus =
   | 'Not covered'
   | 'Not approved'
   | 'Partly approved'
+  | 'Partially approved'
+  | 'Partially Approved · invoice due'
   | 'Query raised'
   | 'Rejected'
+  | 'Claim rejected'
+  | 'Claim approved · Invoice due'
+  | 'Payment complete'
+  | 'Need additional documents'
   | 'Closed'
   | 'Closed · reopenable';
 
@@ -32,7 +38,8 @@ export type ClaimFilter =
   | 'payment-pending'
   | 'paid'
   | 'rejected'
-  | 'closed';
+  | 'closed'
+  | 'partial';
 
 export type OngoingClaim = {
   id: string;
@@ -51,7 +58,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 02 EV 4410',
     raisedOn: '26 Sep',
-    status: 'Documents requested',
+    status: 'ACKO needs documents',
     filter: 'documents',
   },
   {
@@ -60,7 +67,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather Rizta Z',
     registration: 'KA 51 EV 7781',
     raisedOn: '7 Oct',
-    status: 'Documents requested',
+    status: 'ACKO needs documents',
     filter: 'documents',
   },
   {
@@ -69,7 +76,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 03 EV 9021',
     raisedOn: '14 Oct',
-    status: 'Invoice due',
+    status: 'Approved · invoice due',
     filter: 'invoice-due',
   },
   {
@@ -96,7 +103,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450 Apex',
     registration: 'KA 01 EV 8820',
     raisedOn: '22 Sep',
-    status: 'Paid',
+    status: 'Payment complete',
     filter: 'paid',
   },
   {
@@ -105,7 +112,7 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
     vehicle: 'Ather 450X',
     registration: 'KA 04 EV 6612',
     raisedOn: '18 Sep',
-    status: 'Rejected',
+    status: 'Claim rejected',
     filter: 'rejected',
   },
   {
@@ -120,12 +127,9 @@ export const ONGOING_CLAIMS: OngoingClaim[] = [
 ];
 
 export const STATUS_CLASS: Record<ClaimStatus, string> = {
-  'ACKO needs documents':
-    'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
-  'Documents requested':
-    'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
-  'Approved · invoice due':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'ACKO needs documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Documents requested': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'Upload invoice':
     'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
   'Invoice due':
@@ -136,31 +140,36 @@ export const STATUS_CLASS: Record<ClaimStatus, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
-  'Payment pending':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
-  'In review with ACKO': 'border-transparent bg-secondary text-pagination-text',
-  'With ACKO': 'border-transparent bg-secondary text-pagination-text',
+  'Payment pending': 'rounded-[6px] border-transparent bg-[rgba(139,92,246,0.1)] text-[#8b5cf6]',
+  'In review with ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
+  'With ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
   'Payment on the way': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   'Payment overdue':
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Not approved': 'border-transparent bg-secondary text-pagination-text',
-  'Partly approved':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'Partly approved': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Partially Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'Query raised': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   Paid: 'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
   Rejected:
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
-  Closed: 'border-transparent bg-secondary text-pagination-text',
+  Closed: 'rounded-[6px] border-transparent bg-[rgba(20,20,20,0.1)] text-[#1e1e1f]',
+  'Need additional documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Claim approved · Invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Payment complete': 'rounded-[6px] border-transparent bg-[rgba(21,128,61,0.1)] text-[#15803d]',
+  'Claim rejected': 'rounded-[6px] border-transparent bg-[#fee2e2] text-[#991b1b]',
+  'Partially approved': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
 };
 
 export const CLAIM_FILTERS: { id: ClaimFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'in-review', label: 'In review with ACKO' },
-  { id: 'documents', label: 'Documents requested' },
-  { id: 'invoice-due', label: 'Invoice due' },
+  { id: 'documents', label: 'ACKO needs documents' },
+  { id: 'invoice-due', label: 'Approved · invoice due' },
+  { id: 'partial', label: 'Partially Approved · invoice due' },
   { id: 'payment-pending', label: 'Payment pending' },
-  { id: 'paid', label: 'Paid' },
-  { id: 'rejected', label: 'Rejected' },
+  { id: 'paid', label: 'Payment complete' },
+  { id: 'rejected', label: 'Claim rejected' },
   { id: 'closed', label: 'Closed' },
 ];
 

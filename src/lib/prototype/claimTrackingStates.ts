@@ -1,0 +1,78 @@
+import type { OngoingClaim } from '@/features/overview/DealershipOpsOverview';
+
+export const CLAIM_TRACKING_STATES: OngoingClaim[] = [
+  {
+    id: 'CLM-TRK-REVIEW',
+    customer: 'Suresh Kumar',
+    vehicle: 'Ather 450X',
+    registration: 'KA 02 EV 2201',
+    raisedOn: '19 Nov',
+    status: 'In review with ACKO',
+    filter: 'in-review',
+  },
+  {
+    id: 'CLM-TRK-DOCS',
+    customer: 'Rahul Menon',
+    vehicle: 'Ather 450X',
+    registration: 'KA 03 AB 2190',
+    raisedOn: '16 Nov',
+    status: 'ACKO needs documents',
+    filter: 'documents',
+  },
+  {
+    id: 'CLM-TRK-INVOICE',
+    customer: 'Anita Rao',
+    vehicle: 'Ather 450X',
+    registration: 'KA 05 CD 4412',
+    raisedOn: '9 Nov',
+    status: 'Approved · invoice due',
+    filter: 'invoice-due',
+  },
+  {
+    id: 'CLM-TRK-PARTIAL',
+    customer: 'Farah Khan',
+    vehicle: 'Ather 450 Apex',
+    registration: 'KA 02 EV 8802',
+    raisedOn: '15 Nov',
+    status: 'Partially Approved · invoice due',
+    filter: 'partial',
+  },
+  {
+    id: 'CLM-TRK-PENDING',
+    customer: 'Ananya Krishnan',
+    vehicle: 'Ather 450X Gen 3',
+    registration: 'KA 01 EV 1234',
+    raisedOn: '8 Nov',
+    status: 'Payment pending',
+    filter: 'payment-pending',
+  },
+  {
+    id: 'CLM-TRK-PAID',
+    customer: 'Neha Joshi',
+    vehicle: 'Ather Rizta Z',
+    registration: 'KA 53 EV 2210',
+    raisedOn: '2 Nov',
+    status: 'Payment complete',
+    filter: 'paid',
+  },
+  {
+    id: 'CLM-TRK-CLOSED',
+    customer: 'Leela Krishnan',
+    vehicle: 'Ather Rizta',
+    registration: 'KA 03 EV 6640',
+    raisedOn: '20 Oct',
+    status: 'Closed',
+    filter: 'closed',
+  },
+  {
+    id: 'CLM-TRK-REJECTED',
+    customer: 'Harish Menon',
+    vehicle: 'Ather 450X',
+    registration: 'KA 04 EV 1188',
+    raisedOn: '28 Oct',
+    status: 'Claim rejected',
+    filter: 'rejected',
+  },
+];
+
+export const TRACKING_STAGE_ONLY = new Set(['CLM-TRK-REVIEW', 'CLM-TRK-CLOSED']);

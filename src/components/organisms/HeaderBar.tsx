@@ -22,7 +22,7 @@ import { PortfolioScopeSelect } from '@/components/molecules/PortfolioScopeSelec
 import { usePortfolioSelectionStore } from '@/lib/prototype/customers';
 import { getPrototypeEmail, getPrototypePersona, PROTOTYPE_MODE, type PrototypePersona } from '@/lib/prototype/session';
 import { useUserProfileStore } from '@/lib/store/userProfile.store';
-import { DmsSimulationControl } from './DmsSimulationControl';
+import { ClaimNotifications } from './ClaimNotifications';
 import { withBasePath } from '@/lib/utils/basePath';
 
 export function HeaderBar() {
@@ -179,7 +179,7 @@ export function HeaderBar() {
           />
         )}
         {persona === 'kam' || (persona === 'super' && superView === 'portfolio') ? <PortfolioScopeSelect /> : null}
-        {PROTOTYPE_MODE ? <DmsSimulationControl /> : null}
+        {PROTOTYPE_MODE ? <ClaimNotifications /> : null}
       </div>
     </header>
   );

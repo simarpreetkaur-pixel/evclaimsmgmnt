@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { CircleHelp, PlusIcon } from 'lucide-react';
 
 import { PageHeading, PAGE_LAYOUT_CLASS } from '@/components/molecules/PageHeading';
+import SegmentedTabs from '@/components/molecules/SegmentedTabs';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
@@ -42,10 +43,9 @@ const SURFACE_CLASS =
   'rounded-metric-card border border-metric-card-border bg-white shadow-endorse-policy-card';
 
 const BADGE_CLASS: Record<string, string> = {
-  'ACKO needs documents':
-    'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
-  'Approved · invoice due':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'ACKO needs documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Partially Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'Upload invoice':
     'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
   'Invoice approved': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
@@ -55,6 +55,14 @@ const BADGE_CLASS: Record<string, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Query raised': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   Paid: 'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Need additional documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Claim approved · Invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Payment pending': 'rounded-[6px] border-transparent bg-[rgba(139,92,246,0.1)] text-[#8b5cf6]',
+  'Payment complete': 'rounded-[6px] border-transparent bg-[rgba(21,128,61,0.1)] text-[#15803d]',
+  'Claim rejected': 'rounded-[6px] border-transparent bg-[#fee2e2] text-[#991b1b]',
+  'Partially approved': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'In review with ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
+  Closed: 'rounded-[6px] border-transparent bg-[rgba(20,20,20,0.1)] text-[#1e1e1f]',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
 };
@@ -99,10 +107,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         subtitle={`Here's how ${dealershipName} is doing this month.`}
         actions={
           showRaise ? (
-            <Button
-              asChild
-              className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 rounded-full px-4 text-sm font-medium"
-            >
+            <Button asChild className="rounded-[6px] bg-[#6841e6] text-white shadow-none hover:bg-[#5c3acc]">
               <Link href={raiseClaimHref}>
                 <PlusIcon className="size-4" />
                 Raise a claim
@@ -116,7 +121,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
       {variant === 'ops' ? (
         <div className="grid gap-4 md:grid-cols-3">
           <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
-          <MetricCard label="Uploads due" value="5" detail="3 documents · 2 invoices" tone="danger" />
+          <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="accent" />
           <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
         </div>
       ) : null}
@@ -125,7 +130,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
-            <MetricCard label="Uploads due" value="5" detail="3 documents · 2 invoices" tone="danger" />
+            <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="danger" />
             <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
             <MetricCard
               label="Claims raised"
@@ -168,53 +173,28 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
       {showPerformance ? <PerformanceSection /> : null}
 
       {variant !== 'owner' ? (
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold leading-none text-pagination-text">Needs your action</h2>
-          <p className="text-sm text-pagination-text-muted">Claims waiting on you. Oldest first.</p>
-        </div>
-        {showUploads ? (
-          <div className="flex w-full rounded-full bg-zinc-100 p-1">
-            {(
-              [
-                ['all', 'All', actionCounts.all],
-                ['documents', 'Documents', actionCounts.documents],
-                ['invoices', 'Invoices', actionCounts.invoices],
-              ] as const
-            ).map(([id, label, count]) => {
-              const selected = actionFilter === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActionFilter(id)}
-                  className={cn(
-                    'flex h-9 flex-1 items-center justify-center gap-2 rounded-full text-sm',
-                    selected
-                      ? 'bg-create-claim-button text-white'
-                      : 'text-pagination-text hover:bg-white/70',
-                  )}
-                >
-                  {label}
-                  <span
-                    className={cn(
-                      'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium',
-                      selected ? 'bg-white/20 text-white' : 'bg-create-claim-button/15 text-create-claim-button',
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-semibold leading-none text-pagination-text">Waiting on you</h2>
+            <p className="text-sm text-pagination-text-muted">Claims waiting on you. Oldest first.</p>
           </div>
-        ) : null}
-        <ul className="flex flex-col gap-3">
-          {visibleActions.map((item) => (
-            <ActionCard key={item.id} item={item} partner={partner} source={currentSource} />
-          ))}
-        </ul>
-      </section>
+          {showUploads ? (
+            <SegmentedTabs
+              value={actionFilter}
+              onValueChange={(value) => setActionFilter(value as ActionGroup | 'all')}
+              tabs={[
+                { value: 'all', label: `All ${actionCounts.all}` },
+                { value: 'documents', label: `Documents ${actionCounts.documents}` },
+                { value: 'invoices', label: `Invoices ${actionCounts.invoices}` },
+              ]}
+            />
+          ) : null}
+          <ul className="flex flex-col gap-3">
+            {visibleActions.map((item) => (
+              <ActionCard key={item.id} item={item} partner={partner} source={currentSource} />
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {showPerformance ? (
@@ -265,7 +245,7 @@ function MetricCard({
   label: string;
   value: string;
   detail: ReactNode;
-  tone?: 'danger' | 'good';
+  tone?: 'danger' | 'good' | 'accent';
 }) {
   return (
     <div className={cn(SURFACE_CLASS, 'flex flex-col gap-1 px-5 py-4')}>
@@ -276,6 +256,7 @@ function MetricCard({
           'text-sm',
           tone === 'danger' && 'text-red-600',
           tone === 'good' && 'text-emerald-600',
+          tone === 'accent' && 'text-create-claim-button',
           !tone && 'text-pagination-text-muted',
         )}
       >
@@ -392,6 +373,14 @@ function BarChart({
   );
 }
 
+function actionIdentity(item: ActionItem) {
+  const [model, registration, claimId] = item.vehicle.split(' · ');
+  return {
+    registration: registration || item.vehicle,
+    summary: [item.customer, model, claimId || item.id].filter(Boolean).join(' · '),
+  };
+}
+
 function ActionCard({
   item,
   partner,
@@ -401,15 +390,16 @@ function ActionCard({
   partner: string;
   source: DataSource;
 }) {
+  const identity = actionIdentity(item);
   return (
     <li>
       <article className={cn(SURFACE_CLASS, 'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between')}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-pagination-text">{item.customer}</h3>
+            <h3 className="text-base font-semibold text-pagination-text">{identity.registration}</h3>
             <Badge className={cn('border px-2 py-0.5 text-xs font-medium', BADGE_CLASS[item.badge])}>{item.badge}</Badge>
           </div>
-          <p className="mt-1 text-sm text-pagination-text-muted">{item.vehicle}</p>
+          <p className="mt-1 text-sm text-pagination-text-muted">{identity.summary}</p>
           <p className="mt-2 text-sm leading-5 text-pagination-text">{item.detail}</p>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
@@ -435,7 +425,7 @@ function ActionCard({
           <Button
             asChild
             variant="outline"
-            className="border-create-claim-button/20 bg-create-claim-button/10 text-create-claim-button hover:bg-create-claim-button/15 h-9 rounded-full px-4 text-sm font-medium"
+            className="rounded-[6px] border-[#d4d4d4] bg-[#fafafa] text-[#000000e0] shadow-none hover:bg-[#f5f5f5] hover:text-[#000000e0]"
           >
             <Link href={claimHref(partner, item.id, item.documentsTab, source)}>{item.action}</Link>
           </Button>

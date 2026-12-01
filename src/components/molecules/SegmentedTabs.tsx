@@ -29,7 +29,7 @@ export default function SegmentedTabs({
     <Tabs value={value} onValueChange={onValueChange}>
       <TabsList
         className={cn(
-          'rounded-segmented-tabs bg-segmented-tabs-bg p-segmented-tabs-padding flex w-full items-center',
+          'flex h-12 min-h-12 w-full items-center rounded-[10px] bg-[#fafafa] px-[3px] py-0',
           className,
         )}
       >
@@ -38,7 +38,7 @@ export default function SegmentedTabs({
             key={tab.value}
             value={tab.value}
             className={cn(
-              'cursor-pointer rounded-segmented-tab text-segmented-tab-text data-[state=active]:bg-segmented-tab-active-bg data-[state=active]:text-segmented-tab-active-text data-[state=active]:shadow-none flex-1 px-2 py-1 text-sm font-medium',
+              'h-10 flex-1 cursor-pointer rounded-[8px] px-2 text-sm font-medium leading-5 text-[#0a0a0a] data-[state=active]:bg-[#f3e8ff] data-[state=active]:text-[#8b5cf6] data-[state=active]:shadow-none',
               triggerClassName,
             )}
           >

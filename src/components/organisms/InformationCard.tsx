@@ -50,21 +50,21 @@ export default function InformationCard({
       )}
     >
       <p className="text-policy-info-title text-xl font-semibold leading-7">{title}</p>
-      <div className="grid w-full gap-2 grid-cols-2">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         {columns.map((column) => (
-          <div key={column.id} className="flex flex-col">
+          <div key={column.id} className="flex min-w-0 flex-col">
             {column.items.map((item) => {
               const itemKey = `${column.id}-${item.label}`;
               const isCopied = !!copiedKeys[itemKey];
               return (
-                <div key={itemKey} className="flex flex-col gap-2 py-1 text-sm leading-5">
+                <div key={itemKey} className="flex min-w-0 flex-col gap-2 py-1 text-sm leading-5">
                   <p className="text-policy-info-label font-normal">{item.label}</p>
-                  <div className="text-policy-info-value flex items-center gap-2 font-semibold whitespace-nowrap">
+                  <div className="text-policy-info-value flex min-w-0 items-start gap-2 font-semibold">
                     {item.action ? (
                       <>
                         <button
                           className={cn(
-                            'text-sm font-semibold',
+                            'min-w-0 text-left text-sm font-semibold break-words',
                             !!onActionClick ? 'cursor-pointer text-blue-600' : '',
                           )}
                           type="button"
@@ -82,7 +82,7 @@ export default function InformationCard({
                         </button>
                       </>
                     ) : (
-                      <span className="font-semibold">{item.value}</span>
+                      <span className="min-w-0 font-semibold break-words">{item.value}</span>
                     )}
                   </div>
                 </div>

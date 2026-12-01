@@ -21,10 +21,9 @@ import { appendSourceQueryParam } from '@/lib/utils/dataSource.utils';
 import { cn } from '@/lib/utils';
 
 const BADGE_CLASS: Record<string, string> = {
-  'ACKO needs documents':
-    'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
-  'Approved · invoice due':
-    'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
+  'ACKO needs documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Partially Approved · invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'Upload invoice':
     'border-endorse-policy-badge-warning-border bg-endorse-policy-badge-warning-bg text-endorse-policy-badge-warning-text',
   'Invoice approved': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
@@ -34,6 +33,14 @@ const BADGE_CLASS: Record<string, string> = {
     'border-endorse-policy-badge-error-border bg-endorse-policy-badge-error-bg text-endorse-policy-badge-error-text',
   'Query raised': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   Paid: 'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
+  'Need additional documents': 'rounded-[6px] border-transparent bg-[rgba(37,99,235,0.1)] text-[#2563eb]',
+  'Claim approved · Invoice due': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'Payment pending': 'rounded-[6px] border-transparent bg-[rgba(139,92,246,0.1)] text-[#8b5cf6]',
+  'Payment complete': 'rounded-[6px] border-transparent bg-[rgba(21,128,61,0.1)] text-[#15803d]',
+  'Claim rejected': 'rounded-[6px] border-transparent bg-[#fee2e2] text-[#991b1b]',
+  'Partially approved': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
+  'In review with ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
+  Closed: 'rounded-[6px] border-transparent bg-[rgba(20,20,20,0.1)] text-[#1e1e1f]',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
 };
@@ -64,7 +71,7 @@ export function OngoingClaimsSection() {
       customer: claim.customer,
       vehicle: `${claim.vehicle} · ${claim.registration}`,
       raised: claim.raisedOn,
-      status: 'With ACKO',
+      status: 'In review with ACKO',
       actor: 'ACKO' as const,
       next: 'In review',
       bucket: 'acko' as const,

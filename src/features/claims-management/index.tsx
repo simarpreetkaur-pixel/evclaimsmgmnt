@@ -78,7 +78,7 @@ export default function ClaimsManagement() {
                 variant="default"
                 onClick={handleOpenCreateClaim}
                 aria-label={data.header.primaryActionLabel.label}
-                className="bg-create-claim-button text-create-claim-button-text hover:bg-create-claim-button-hover shadow-create-claim-button h-9 gap-2 px-4 text-sm font-medium leading-normal"
+                className="rounded-[6px] bg-[#6841e6] text-white shadow-none hover:bg-[#5c3acc]"
               >
                 <PlusIcon className="size-4 shrink-0" aria-hidden />
                 {data.header.primaryActionLabel.label}

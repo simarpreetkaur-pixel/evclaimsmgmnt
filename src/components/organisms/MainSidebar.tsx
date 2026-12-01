@@ -8,6 +8,7 @@ import { ClipboardList, LayoutDashboard, Settings, WalletCards } from 'lucide-re
 import { AppImage } from '@/components/atoms/AppImage';
 import { PermissionGate } from '@/components/atoms/PermissionGate';
 import { SidebarUserMenu } from '@/components/molecules/SidebarUserMenu';
+import { DmsSimulationControl } from '@/components/organisms/DmsSimulationControl';
 import { PERMISSIONS } from '@/lib/constants/auth.constants';
 import {
   getPrototypeEmail,
@@ -93,14 +94,6 @@ export function Sidebar() {
     }
     return true;
   });
-  const personaLabel =
-    persona === 'super'
-      ? 'Super profile'
-      : persona === 'owner'
-        ? 'Dealership owner'
-        : persona === 'kam'
-          ? 'KAM'
-          : 'Dealership ops';
   const userName = PROTOTYPE_MODE
     ? userProfile?.email
       ? getPrototypeFirstName(userProfile.email)
@@ -128,12 +121,6 @@ export function Sidebar() {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3">
-        {PROTOTYPE_MODE && persona ? (
-          <div className="bg-create-claim-button/10 mb-2 rounded-xl px-3 py-2">
-            <p className="text-create-claim-button/80 text-xs">Viewing as</p>
-            <p className="text-create-claim-button text-sm font-medium">{personaLabel}</p>
-          </div>
-        ) : null}
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const resolvedHref = `${dashboardBasePath}${item.href}`;
@@ -170,6 +157,7 @@ export function Sidebar() {
       </nav>
       <div className="flex flex-col gap-3 px-4 pb-4">
         <SidebarUserMenu name={userName} email={userEmail} isLoading={isLoading} />
+        {PROTOTYPE_MODE ? <DmsSimulationControl /> : null}
       </div>
 
       <div className="border-t pt-6 border-border text-foreground flex items-center justify-center gap-3 text-xs leading-none">

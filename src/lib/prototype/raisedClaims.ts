@@ -26,23 +26,32 @@ function normalizeClaim(claim: OngoingClaim): OngoingClaim {
     return { ...claim, status: 'Payment pending', filter: 'payment-pending' };
   }
   if (legacyStatus === 'Approved · invoices due' || legacyStatus === 'Invoice due') {
-    return { ...claim, status: 'Invoice due', filter: 'invoice-due' };
+    return { ...claim, status: 'Approved · invoice due', filter: 'invoice-due' };
   }
   if (
     legacyStatus === 'Acko needs documents' ||
     legacyStatus === 'Document requested' ||
     legacyStatus === 'Documents requested'
   ) {
-    return { ...claim, status: 'Documents requested', filter: 'documents' };
+    return { ...claim, status: 'ACKO needs documents', filter: 'documents' };
   }
   if (legacyStatus === 'Not covered' || legacyStatus === 'Rejected') {
-    return { ...claim, status: 'Rejected', filter: 'rejected' };
+    return { ...claim, status: 'Claim rejected', filter: 'rejected' };
   }
   if (legacyStatus === 'Closed · reopenable' || legacyStatus === 'Closed') {
     return { ...claim, status: 'Closed', filter: 'closed' };
   }
   if (legacyStatus === 'Paid') {
-    return { ...claim, status: 'Paid', filter: 'paid' };
+    return { ...claim, status: 'Payment complete', filter: 'paid' };
+  }
+  if (legacyStatus === 'Need additional documents' || legacyStatus === 'ACKO needs documents') {
+    return { ...claim, status: 'ACKO needs documents', filter: 'documents' };
+  }
+  if (legacyStatus === 'Claim approved · Invoice due' || legacyStatus === 'Approved · invoice due') {
+    return { ...claim, status: 'Approved · invoice due', filter: 'invoice-due' };
+  }
+  if (legacyStatus === 'Partially approved' || legacyStatus === 'Partly approved' || legacyStatus === 'Partially Approved · invoice due') {
+    return { ...claim, status: 'Partially Approved · invoice due', filter: 'partial' };
   }
   return claim;
 }
