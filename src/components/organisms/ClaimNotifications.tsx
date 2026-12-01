@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Bell } from 'lucide-react';
 
+import { RegionFailure } from '@/components/molecules/SituationState';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useClaimNotifications, useClaimNotificationStore } from '@/lib/prototype/claimNotifications';
@@ -15,14 +16,22 @@ export function ClaimNotifications() {
   const partnerId = usePartnerStore((state) => state.partnerId);
   const items = useClaimNotifications();
   const markRead = useClaimNotificationStore((state) => state.markRead);
+  const caseId = useSearchParams().get('case');
+  const [repliesRetried, setRepliesRetried] = useState(false);
+  const repliesFailed = caseId === 'error-notifications' && !repliesRetried;
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setRepliesRetried(false);
+    if (caseId === 'error-notifications') setOpen(true);
+  }, [caseId]);
   const unread = items.some((item) => item.unread);
 
   const openClaim = (id: string, claimId: string, messageId: string) => {
     markRead(id);
     setOpen(false);
     router.push(
-      `/${partnerId}/dashboard/claim-details?claimNumber=${encodeURIComponent(claimId)}&tab=activity-log&pane=communication&message=${encodeURIComponent(messageId)}`,
+      `/${partnerId}/dashboard/claim-details?claimNumber=${encodeURIComponent(claimId)}&tab=communication-log&pane=communication&message=${encodeURIComponent(messageId)}`,
     );
   };
 
@@ -45,7 +54,13 @@ export function ClaimNotifications() {
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>Replies from ACKO on claim communication.</SheetDescription>
           </SheetHeader>
-          {items.length === 0 ? (
+          {repliesFailed ? (
+            <RegionFailure
+              title="ACKO replies didn’t load"
+              description="The page behind this is available. Replies on your claims failed to load."
+              onRetry={() => setRepliesRetried(true)}
+            />
+          ) : items.length === 0 ? (
             <p className="text-sm text-pagination-text-muted">No replies from ACKO yet.</p>
           ) : (
             <ul className="flex flex-col gap-3">

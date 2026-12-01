@@ -155,16 +155,24 @@ export const mapUploadDocumentsRowsToGroups = (
 
   const additionalUniqueCount = new Set(additionalRows.map((row) => row.type)).size;
   const requestedUniqueCount = new Set(requestedRows.map((row) => row.type)).size;
+  const additionalTitle =
+    additionalUniqueCount === 1
+      ? '1 additional document required'
+      : `${additionalUniqueCount} additional documents required`;
+  const reuploadTitle =
+    requestedUniqueCount === 1
+      ? '1 document requires reupload'
+      : `${requestedUniqueCount} documents require reupload`;
 
   return [
     {
       id: UPLOAD_DOCUMENTS_DIALOG_GROUPS.additional.id,
-      title: `${additionalUniqueCount} ${UPLOAD_DOCUMENTS_DIALOG_GROUPS.additional.label}`,
+      title: additionalTitle,
       rows: additionalRows,
     },
     {
       id: UPLOAD_DOCUMENTS_DIALOG_GROUPS.reupload.id,
-      title: `${requestedUniqueCount} ${UPLOAD_DOCUMENTS_DIALOG_GROUPS.reupload.label}`,
+      title: reuploadTitle,
       rows: requestedRows,
     },
   ].filter((group) => group.rows.length > 0);

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { CircleHelp, PlusIcon } from 'lucide-react';
 
 import { PageHeading, PAGE_LAYOUT_CLASS } from '@/components/molecules/PageHeading';
+import { RegionFailure } from '@/components/molecules/SituationState';
 import SegmentedTabs from '@/components/molecules/SegmentedTabs';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/table';
 import { useDataSource } from '@/lib/hooks/useDataSourceUrlState';
 import type { DataSource } from '@/lib/constants/global.constants';
+import { useClaimStageStore } from '@/lib/prototype/claimStages';
 import { getPrototypeFirstName } from '@/lib/prototype/session';
 import { usePartnersQuery } from '@/lib/query/partnerConfig.queries';
 import { usePartnerStore } from '@/lib/store/partner.store';
@@ -62,6 +64,7 @@ const BADGE_CLASS: Record<string, string> = {
   'Claim rejected': 'rounded-[6px] border-transparent bg-[#fee2e2] text-[#991b1b]',
   'Partially approved': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'In review with ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
+  'Invoice in review': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   Closed: 'rounded-[6px] border-transparent bg-[rgba(20,20,20,0.1)] text-[#1e1e1f]',
   'Closed · reopenable':
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
@@ -74,6 +77,19 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
   const { userProfile } = useUserProfileStore();
   const currentSource = useDataSource();
   const [actionFilter, setActionFilter] = useState<ActionGroup | 'all'>('all');
+  const caseId = useSearchParams().get('case');
+  const [waitingRetried, setWaitingRetried] = useState(false);
+  const waitingFailed = caseId === 'error-waiting-on-you' && !waitingRetried;
+  const stages = useClaimStageStore((state) => state.stages);
+  const hydrateStages = useClaimStageStore((state) => state.hydrate);
+
+  useEffect(() => {
+    hydrateStages();
+  }, [hydrateStages]);
+
+  useEffect(() => {
+    setWaitingRetried(false);
+  }, [caseId]);
 
   const firstName = userProfile?.email
     ? getPrototypeFirstName(userProfile.email)
@@ -92,7 +108,10 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
   const actions = [
     ...(showUploads ? UPLOAD_ACTIONS : []),
     ...(showQueries ? QUERY_ACTIONS : []),
-  ];
+  ].filter((item) => {
+    const stage = stages[item.id];
+    return stage?.filter !== 'in-review' && stage?.filter !== 'invoice-review';
+  });
   const visibleActions = actions.filter((item) => actionFilter === 'all' || item.group === actionFilter);
   const actionCounts = {
     all: actions.length,
@@ -122,7 +141,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         <div className="grid gap-4 md:grid-cols-3">
           <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
           <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="accent" />
-          <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
+          <MetricCard label="Payment pending" value="3" detail="ACKO to pay" />
         </div>
       ) : null}
 
@@ -131,7 +150,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
             <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="danger" />
-            <MetricCard label="Waiting for payment" value="3" detail="ACKO to pay" />
+            <MetricCard label="Payment pending" value="3" detail="ACKO to pay" />
             <MetricCard
               label="Claims raised"
               value="38"
@@ -178,22 +197,34 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
             <h2 className="text-xl font-semibold leading-none text-pagination-text">Waiting on you</h2>
             <p className="text-sm text-pagination-text-muted">Claims waiting on you. Oldest first.</p>
           </div>
-          {showUploads ? (
-            <SegmentedTabs
-              value={actionFilter}
-              onValueChange={(value) => setActionFilter(value as ActionGroup | 'all')}
-              tabs={[
-                { value: 'all', label: `All ${actionCounts.all}` },
-                { value: 'documents', label: `Documents ${actionCounts.documents}` },
-                { value: 'invoices', label: `Invoices ${actionCounts.invoices}` },
-              ]}
-            />
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {visibleActions.map((item) => (
-              <ActionCard key={item.id} item={item} partner={partner} source={currentSource} />
-            ))}
-          </ul>
+          {waitingFailed ? (
+            <div className="border-claims-management-table-border rounded-lg border bg-white">
+              <RegionFailure
+                title="Waiting on you didn’t load"
+                description="The summary above is up to date. This list failed to load, so you can’t see which claims need a document or an invoice."
+                onRetry={() => setWaitingRetried(true)}
+              />
+            </div>
+          ) : (
+            <>
+              {showUploads ? (
+                <SegmentedTabs
+                  value={actionFilter}
+                  onValueChange={(value) => setActionFilter(value as ActionGroup | 'all')}
+                  tabs={[
+                    { value: 'all', label: `All ${actionCounts.all}` },
+                    { value: 'documents', label: `Documents ${actionCounts.documents}` },
+                    { value: 'invoices', label: `Invoices ${actionCounts.invoices}` },
+                  ]}
+                />
+              ) : null}
+              <ul className="flex flex-col gap-3">
+                {visibleActions.map((item) => (
+                  <ActionCard key={item.id} item={item} partner={partner} source={currentSource} />
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       ) : null}
 

@@ -26,6 +26,7 @@ export type ClaimStatus =
   | 'Claim rejected'
   | 'Claim approved · Invoice due'
   | 'Payment complete'
+  | 'Invoice in review'
   | 'Need additional documents'
   | 'Closed'
   | 'Closed · reopenable';
@@ -39,7 +40,8 @@ export type ClaimFilter =
   | 'paid'
   | 'rejected'
   | 'closed'
-  | 'partial';
+  | 'partial'
+  | 'invoice-review';
 
 export type OngoingClaim = {
   id: string;
@@ -142,6 +144,7 @@ export const STATUS_CLASS: Record<ClaimStatus, string> = {
     'border-endorse-policy-badge-success-border bg-endorse-policy-badge-success-bg text-endorse-policy-badge-success-text',
   'Payment pending': 'rounded-[6px] border-transparent bg-[rgba(139,92,246,0.1)] text-[#8b5cf6]',
   'In review with ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
+  'Invoice in review': 'rounded-[6px] border-transparent bg-[#fef9c3] text-[#a16207]',
   'With ACKO': 'rounded-[6px] border-transparent bg-[#f5f5f5] text-[#0a0a0a]',
   'Payment on the way': 'border-transparent bg-create-claim-button/10 text-create-claim-button',
   'Payment overdue':

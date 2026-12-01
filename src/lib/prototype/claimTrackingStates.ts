@@ -76,3 +76,100 @@ export const CLAIM_TRACKING_STATES: OngoingClaim[] = [
 ];
 
 export const TRACKING_STAGE_ONLY = new Set(['CLM-TRK-REVIEW', 'CLM-TRK-CLOSED']);
+
+export type PrototypeStory = {
+  id: string;
+  title: string;
+  story: string;
+};
+
+export const ERROR_CASES: PrototypeStory[] = [
+  {
+    id: 'error-waiting-on-you',
+    title: 'Waiting on you didn’t load',
+    story: 'I opened the overview and Waiting on you didn’t load, so I can’t see which claims need a document or an invoice.',
+  },
+  {
+    id: 'error-claims-list',
+    title: 'Claims list didn’t load',
+    story: 'I opened Claims and the list didn’t load, so I can’t find a claim or see its status.',
+  },
+  {
+    id: 'error-vehicle-search',
+    title: 'Vehicle search failed',
+    story: 'I searched for a registration number and the search failed, instead of telling me whether the vehicle is covered.',
+  },
+  {
+    id: 'error-submit-claim',
+    title: 'Claim didn’t submit',
+    story: 'I clicked Submit claim and it didn’t go through, so it never moved to In review with ACKO.',
+  },
+  {
+    id: 'error-claim-page',
+    title: 'Claim page didn’t load',
+    story: 'I opened a claim from the list and the claim page didn’t load.',
+  },
+  {
+    id: 'error-notifications',
+    title: 'ACKO replies didn’t load',
+    story: 'I opened the notification bell and ACKO’s replies didn’t load.',
+  },
+];
+
+export const EDGE_CASES: PrototypeStory[] = [
+  {
+    id: 'edge-out-of-warranty',
+    title: 'Registration 1234 is out of warranty',
+    story: 'I searched for registration number 1234, which is out of warranty, so I should not be able to raise a claim.',
+  },
+  {
+    id: 'edge-no-vehicle',
+    title: 'Registration is not on a policy',
+    story: 'I searched for a registration number that is not on any policy, so there is no vehicle to raise a claim for.',
+  },
+  {
+    id: 'edge-cover-not-started',
+    title: 'Cover has not started',
+    story: 'I found the vehicle, but the battery failed before the cover start date, so the claim should not start.',
+  },
+  {
+    id: 'edge-open-claim-exists',
+    title: 'An open claim already exists',
+    story: 'I tried to raise a claim for a battery that already has an open claim.',
+  },
+  {
+    id: 'edge-several-documents',
+    title: 'Several documents are still required',
+    story: 'ACKO asked for 2 additional documents and a re-upload of the diagnostic report I already sent.',
+  },
+  {
+    id: 'edge-partial-approval',
+    title: 'Only part of the repair is covered',
+    story: 'The claim is partially approved. ACKO pays the failed cells, the customer pays the rest, and I still need to upload a split invoice.',
+  },
+  {
+    id: 'edge-invoice-in-review',
+    title: 'Invoice is already in review',
+    story: 'I uploaded the invoice and the claim moved to Invoice in review. I should not be asked to upload it again.',
+  },
+  {
+    id: 'edge-closed-after-inactivity',
+    title: 'Claim closed after 30 days',
+    story: 'Nothing happened on the claim for 30 days, so it closed. The customer has now come back with the missing documents.',
+  },
+  {
+    id: 'edge-dms-failed',
+    title: 'DMS integration failed',
+    story: 'DMS integration failed. I need to enter the job card, BIN, and odometer myself.',
+  },
+  {
+    id: 'edge-claim-search-empty',
+    title: 'Claim search has no match',
+    story: 'I searched the claims list for a customer who is not there, so the list should be empty.',
+  },
+  {
+    id: 'edge-impact-damage',
+    title: 'Damage is outside the battery warranty',
+    story: 'The casing is physically damaged. The battery warranty covers cell failure, not impact, so the claim is rejected and the customer pays.',
+  },
+];

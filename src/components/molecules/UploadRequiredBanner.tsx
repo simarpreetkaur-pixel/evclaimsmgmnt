@@ -23,13 +23,13 @@ export default function UploadRequiredBanner({
   return (
     <div
       className={cn(
-        'border-upload-required-banner-border bg-upload-required-banner-bg flex items-center justify-between gap-4 rounded-md border p-4',
+        'flex items-center justify-between gap-4 rounded-md border border-[#bfdbfe] bg-[#eff6ff] p-4',
         className,
       )}
     >
       <div className="flex flex-1 flex-col gap-0.5">
-        <p className="text-upload-required-banner-title text-sm font-medium">{title}</p>
-        <p className="text-upload-required-banner-description text-sm leading-5">{description}</p>
+        <p className="text-xs font-medium leading-none text-[#2563eb]">{title}</p>
+        <p className="text-xs leading-snug text-[#2563eb]">{description}</p>
       </div>
       <PermissionGate permission={PERMISSIONS.UPDATE_CLAIMS}>
         <Button

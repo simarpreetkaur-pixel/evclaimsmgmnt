@@ -1,10 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
+import { RegionFailure } from '@/components/molecules/SituationState';
 import { Button } from '@/components/ui/button';
+import { useDataSource } from '@/lib/hooks/useDataSourceUrlState';
 import { useDmsIntegrated } from '@/lib/prototype/dmsSimulation';
+import { appendSourceQueryParam } from '@/lib/utils/dataSource.utils';
 
 import { AppImage } from '@/components/atoms/AppImage';
 import ErrorCard from '@/components/molecules/ErrorCard';
@@ -70,6 +75,11 @@ export function CreateClaimFindVehicleStep({
   onMatchedChange,
 }: CreateClaimFindVehicleStepProps) {
   const dms = useDmsIntegrated();
+  const { partner } = useParams<{ partner: string }>();
+  const source = useDataSource();
+  const caseId = useSearchParams().get('case');
+  const [caseCleared, setCaseCleared] = useState(false);
+  const scenario = caseCleared ? null : caseId;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -88,6 +98,23 @@ export function CreateClaimFindVehicleStep({
   useEffect(() => {
     onMatchedChange?.(matched);
   }, [matched, onMatchedChange]);
+
+  useEffect(() => {
+    setCaseCleared(false);
+  }, [caseId]);
+
+  useEffect(() => {
+    if (scenario === 'error-vehicle-search' || scenario === 'edge-cover-not-started' || scenario === 'edge-open-claim-exists') {
+      setSearchQuery('KA 03 AB 2190');
+    }
+    if (scenario === 'edge-out-of-warranty') setSearchQuery('1234');
+    if (scenario === 'edge-no-vehicle') setSearchQuery('KA 99 ZZ 0000');
+    if (scenario === 'edge-dms-failed') {
+      setSearchQuery('KA 03 AB 2190');
+      setMatched(true);
+      setSearchAttempted(true);
+    }
+  }, [scenario]);
 
   const clearSearchTimer = () => {
     if (searchTimer.current != null) {
@@ -152,7 +179,55 @@ export function CreateClaimFindVehicleStep({
         ) : null}
       </div>
       <div className="border-claims-management-table-border rounded-claims-management-table bg-card overflow-hidden border">
-        {searching ? (
+        {scenario === 'error-vehicle-search' ? (
+          <RegionFailure
+            title="Vehicle search failed"
+            description="The search did not finish, so you can’t tell whether this registration is covered."
+            onRetry={() => {
+              setCaseCleared(true);
+              runSearch('KA 03 AB 2190');
+            }}
+          />
+        ) : null}
+        {scenario === 'edge-out-of-warranty' ? (
+          <VehicleOutcome
+            title="Out of warranty"
+            body="Cover ended on 17 Feb 2024. A claim cannot be raised for registration 1234."
+            details={OUT_OF_WARRANTY_DETAILS}
+          />
+        ) : null}
+        {scenario === 'edge-no-vehicle' ? (
+          <div className="flex h-[40vh] justify-center">
+            <ErrorCard
+              title={'No results found for "KA 99 ZZ 0000"'}
+              className="border-none shadow-none"
+            />
+          </div>
+        ) : null}
+        {scenario === 'edge-cover-not-started' ? (
+          <VehicleOutcome
+            title="Cover has not started"
+            body="The battery failed on 2 Mar 2025. Cover starts on 14 Mar 2025, so this claim cannot start."
+            details={[
+              ...MATCHED_VEHICLE_DETAILS,
+              { label: 'Failed on', value: '2 Mar 2025' },
+            ]}
+          />
+        ) : null}
+        {scenario === 'edge-open-claim-exists' ? (
+          <VehicleOutcome
+            title="An open claim already exists"
+            body="CLM-10490 is already open for this battery. Continue on that claim instead of raising a new one."
+            details={MATCHED_VEHICLE_DETAILS}
+            actionHref={appendSourceQueryParam(
+              `/${partner}/dashboard/claim-details`,
+              'claimNumber=CLM-10490',
+              source,
+            )}
+            actionLabel="Open the existing claim"
+          />
+        ) : null}
+        {!scenario && searching ? (
           <div className="flex h-[40vh] flex-col items-center justify-center gap-3 text-sm text-pagination-text-muted" role="status">
             <Loader2 className="size-5 animate-spin" aria-hidden />
             {dms ? 'Fetching vehicle and service data…' : 'Finding your vehicle…'}
@@ -191,7 +266,16 @@ export function CreateClaimFindVehicleStep({
                 </div>
               ))}
             </dl>
-            {dms ? (
+            {scenario === 'edge-dms-failed' ? (
+              <div className="border-claims-management-table-border border-t px-6 py-4">
+                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm" role="alert">
+                  <p className="font-medium text-pagination-text">DMS integration error</p>
+                  <p className="text-pagination-text-muted">
+                    DMS integration failed. Enter the job card, BIN, and odometer yourself.
+                  </p>
+                </div>
+              </div>
+            ) : dms ? (
               <div className="border-claims-management-table-border border-t px-6 py-4">
                 <div className="flex items-start gap-3 rounded-md bg-secondary/50 px-4 py-3">
                   <div className="text-sm">
@@ -206,14 +290,14 @@ export function CreateClaimFindVehicleStep({
           </div>
         ) : null}
 
-        {!searching && !searchAttempted && !matched && !outOfWarranty ? (
+        {!scenario && !searching && !searchAttempted && !matched && !outOfWarranty ? (
           <div className="flex h-[40vh] flex-col items-center justify-center gap-4 text-sm text-pagination-text-muted">
             <AppImage src="/images/table-icon.svg" alt="Table" width={64} height={64} />
             {'Policy details will appear here '}
           </div>
         ) : null}
 
-        {searchAttempted && !matched && !outOfWarranty ? (
+        {!scenario && searchAttempted && !matched && !outOfWarranty ? (
           <div className="flex h-[40vh] justify-center">
             <ErrorCard
               title={`No results found for "${searchQuery.trim()}"`}
@@ -231,6 +315,44 @@ export function CreateClaimFindVehicleStep({
           >
             Raise claim
             <ArrowRight className="size-4" />
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function VehicleOutcome({
+  title,
+  body,
+  details,
+  actionHref,
+  actionLabel,
+}: {
+  title: string;
+  body: string;
+  details: { label: string; value: string }[];
+  actionHref?: string;
+  actionLabel?: string;
+}) {
+  return (
+    <div className="flex flex-col">
+      <div className="border-claims-management-table-border border-b bg-amber-50 px-6 py-4" role="status">
+        <p className="text-sm font-semibold text-pagination-text">{title}</p>
+        <p className="mt-1 text-sm text-pagination-text-muted">{body}</p>
+      </div>
+      <dl className="grid gap-x-10 gap-y-5 px-6 py-6 sm:grid-cols-2">
+        {details.map((field) => (
+          <div key={`${field.label}-${field.value}`} className="flex flex-col gap-1">
+            <dt className="text-sm text-pagination-text-muted">{field.label}</dt>
+            <dd className="text-sm font-medium text-pagination-text">{field.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {actionHref && actionLabel ? (
+        <div className="border-claims-management-table-border flex justify-end border-t px-6 py-4">
+          <Button asChild variant="outline" className="h-9 rounded-[6px] px-4">
+            <Link href={actionHref}>{actionLabel}</Link>
           </Button>
         </div>
       ) : null}

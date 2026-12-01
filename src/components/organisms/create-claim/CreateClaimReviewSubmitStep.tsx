@@ -5,6 +5,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { CircleCheck, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
+import {
+  CREATE_CLAIM_POLICY_SIDEBAR_CLASS,
+  CreateClaimPolicySidebar,
+} from '@/components/molecules/create-claim/CreateClaimPolicySidebar';
 import { CreateClaimStepActions } from '@/components/organisms/create-claim/CreateClaimStepActions';
 import {
   MATCHED_VEHICLE_DETAILS,
@@ -18,6 +22,8 @@ import {
 } from '@/components/organisms/create-claim/CreateClaimReadingsDocumentsStep';
 import type { WhatHappenedDraft } from '@/components/organisms/create-claim/CreateClaimWhatHappenedStep';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -50,6 +56,8 @@ const NEXT_STEPS = [
 type CreateClaimReviewSubmitStepProps = {
   whatHappened: WhatHappenedDraft;
   readings: ReadingsDraft;
+  failOnSubmit?: boolean;
+  onSubmitFailed?: () => void;
   onBack: () => void;
   onSubmitted: () => void;
 };
@@ -61,23 +69,38 @@ function displayValue(value: string) {
 
 function ReviewSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-claims-management-table-border flex flex-col gap-4 rounded-lg border bg-white px-5 py-4">
-      <h3 className="text-sm font-semibold text-pagination-text">{title}</h3>
-      {children}
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold text-pagination-text">{title}</h2>
+      <div className="border-claims-management-table-border rounded-lg border bg-white px-5 py-4">{children}</div>
     </section>
   );
 }
 
-function ReviewList({ rows }: { rows: { label: string; value: string }[] }) {
+function ReviewList({ rows }: { rows: { label: string; value: string; multiline?: boolean }[] }) {
   return (
-    <dl className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       {rows.map((row) => (
-        <div key={row.label} className="flex flex-col gap-1">
-          <dt className="text-xs font-medium text-pagination-text-muted">{row.label}</dt>
-          <dd className="text-sm text-pagination-text">{displayValue(row.value)}</dd>
-        </div>
+        <label key={row.label} className={cn('flex flex-col gap-1', row.multiline && 'sm:col-span-2')}>
+          <span className="text-xs font-medium text-pagination-text-muted">{row.label}</span>
+          {row.multiline ? (
+            <Textarea
+              readOnly
+              value={displayValue(row.value)}
+              rows={3}
+              aria-readonly
+              className="resize-none bg-muted text-sm text-pagination-text"
+            />
+          ) : (
+            <Input
+              readOnly
+              value={displayValue(row.value)}
+              aria-readonly
+              className="bg-muted text-sm text-pagination-text"
+            />
+          )}
+        </label>
       ))}
-    </dl>
+    </div>
   );
 }
 
@@ -170,6 +193,8 @@ function ClaimSent() {
 export function CreateClaimReviewSubmitStep({
   whatHappened,
   readings,
+  failOnSubmit = false,
+  onSubmitFailed,
   onBack,
   onSubmitted,
 }: CreateClaimReviewSubmitStepProps) {
@@ -189,67 +214,74 @@ export function CreateClaimReviewSubmitStep({
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-6 lg:flex-row lg:items-start">
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-pagination-text">Review and submit claim</h2>
-          <p className="text-sm leading-5 text-pagination-text-muted">
-            Check the claim before you submit it. Nothing on this page can be edited.
-          </p>
-        </div>
+    <div className="flex h-full min-h-0 w-full flex-col">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] items-stretch gap-4 overflow-hidden lg:grid-cols-[minmax(0,1fr)_308px]">
+        <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-y-contain pb-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold text-pagination-text">Review and submit claim</h2>
+            <p className="text-sm leading-5 text-pagination-text-muted">
+              Check the claim before you submit it. Nothing on this page can be edited.
+            </p>
+          </div>
 
-        <ReviewSection title="Vehicle">
-          <ReviewList rows={vehicleDetails} />
-        </ReviewSection>
+          <ReviewSection title="What happened">
+            <ReviewList
+              rows={[
+                { label: 'What happened and when did you observe this?', value: whatHappened.observation, multiline: true },
+                { label: 'When did it fail?', value: whatHappened.failedOn },
+                { label: 'Closest failure match', value: whatHappened.closestMatch },
+              ]}
+            />
+          </ReviewSection>
 
-        <ReviewSection title="What happened">
-          <ReviewList
-            rows={[
-              { label: 'What happened and when did you observe this?', value: whatHappened.observation },
-              { label: 'When did it fail?', value: whatHappened.failedOn },
-              { label: 'Closest failure match', value: whatHappened.closestMatch },
-            ]}
-          />
-        </ReviewSection>
+          <ReviewSection title="Odometer, job card and BIN">
+            <ReviewList
+              rows={[
+                { label: 'Odometer (km)', value: readings.odometerKm },
+                { label: 'Job card number', value: readings.jobCardNumber },
+                { label: 'Battery identification number (BIN)', value: readings.bin },
+              ]}
+            />
+          </ReviewSection>
 
-        <ReviewSection title="Odometer, job card and BIN">
-          <ReviewList
-            rows={[
-              { label: 'Odometer (km)', value: readings.odometerKm },
-              { label: 'Job card number', value: readings.jobCardNumber },
-              { label: 'Battery identification number (BIN)', value: readings.bin },
-            ]}
-          />
-        </ReviewSection>
-
-        <ReviewSection title="Documents">
-          {readings.documents.length > 0 ? (
-            <ul className="border-claims-management-table-border overflow-hidden rounded-lg border bg-white">
-              {readings.documents.map((document) => (
-                <li
-                  key={document.title}
-                  className="border-claims-management-table-border flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0"
-                >
-                  <p className="min-w-0 truncate text-sm font-semibold text-pagination-text">{document.title}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setPreviewFile(document.title)}
-                    className="h-9 shrink-0 px-4 text-sm font-medium"
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold text-pagination-text">Documents</h2>
+            {readings.documents.length > 0 ? (
+              <ul className="border-claims-management-table-border overflow-hidden rounded-lg border bg-white">
+                {readings.documents.map((document) => (
+                  <li
+                    key={document.title}
+                    className="border-claims-management-table-border flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0"
                   >
-                    Preview
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-pagination-text-muted">No documents attached.</p>
-          )}
-        </ReviewSection>
-
+                    <p className="min-w-0 truncate text-sm font-semibold text-pagination-text">{document.title}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setPreviewFile(document.title)}
+                      className="h-9 shrink-0 px-4 text-sm font-medium"
+                    >
+                      Preview
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-pagination-text-muted">No documents attached.</p>
+            )}
+          </section>
         </div>
-        <CreateClaimStepActions>
+
+        <CreateClaimPolicySidebar
+          rows={vehicleDetails}
+          divided={false}
+          aria-label="Claimant information"
+          className={cn(
+            CREATE_CLAIM_POLICY_SIDEBAR_CLASS.replace(' lg:w-width-280', ''),
+            'h-full min-h-0 w-full max-h-full self-stretch overflow-y-auto py-2 lg:static lg:h-full lg:w-full lg:max-w-[308px] lg:max-h-full',
+          )}
+        />
+      </div>
+      <CreateClaimStepActions>
           <Button
             type="button"
             variant="outline"
@@ -261,6 +293,10 @@ export function CreateClaimReviewSubmitStep({
           <Button
             type="button"
             onClick={() => {
+              if (failOnSubmit) {
+                onSubmitFailed?.();
+                return;
+              }
               addClaim(raisedClaimFromVehicle(detailValue('Name'), detailValue('Vehicle')));
               setSubmitted(true);
               onSubmitted();
@@ -270,7 +306,6 @@ export function CreateClaimReviewSubmitStep({
             Submit claim
           </Button>
         </CreateClaimStepActions>
-      </div>
 
       <Dialog open={preview != null} onOpenChange={(open) => !open && setPreviewFile(null)}>
         <DialogContent className="max-w-lg">
