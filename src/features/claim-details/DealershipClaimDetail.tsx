@@ -1455,19 +1455,45 @@ export default function DealershipClaimDetail() {
   }, [claimNumber, requestedMessage]);
 
   const openOnDocuments = searchParams.get('tab') === 'documents';
-  const waitingForDocuments = claim?.filter === 'documents' || claim?.filter === 'invoice-due' || claim?.filter === 'partial';
+  const detailsScrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (tab !== 'claim-information' || (!waitingForDocuments && !openOnDocuments)) return;
-    const frame = window.requestAnimationFrame(() => {
+    if (!claimsReady || tab !== 'claim-information' || !openOnDocuments) return;
+    const scroller = detailsScrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollTop = 0;
+
+    let frame = 0;
+    const timer = window.setTimeout(() => {
       const section = document.getElementById('documents');
-      const scroller = section?.closest('main');
-      if (!section || !scroller) return;
-      const top = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
-      scroller.scrollTo({ top, behavior: 'smooth' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [claim?.id, openOnDocuments, tab, waitingForDocuments]);
+      if (!section) return;
+      const top = Math.max(
+        0,
+        section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 12,
+      );
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        scroller.scrollTop = top;
+        return;
+      }
+      const start = scroller.scrollTop;
+      const distance = top - start;
+      if (Math.abs(distance) < 2) return;
+      const duration = 1400;
+      const started = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+        scroller.scrollTop = start + distance * eased;
+        if (progress < 1) frame = window.requestAnimationFrame(tick);
+      };
+      frame = window.requestAnimationFrame(tick);
+    }, 520);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [claim?.id, claimsReady, openOnDocuments, tab]);
 
   const [dismissedAckoKeys, setDismissedAckoKeys] = useState<string[]>([]);
   const ackoMessages = claim && story ? claimConversation(claim, story).filter((message) => message.from === 'acko') : [];
@@ -1669,7 +1695,7 @@ export default function DealershipClaimDetail() {
       />
 
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] items-stretch gap-4 overflow-hidden lg:grid-cols-[minmax(0,1fr)_308px]">
-        <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-y-contain pb-6">
+        <div ref={detailsScrollerRef} className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-y-contain pb-6">
           {tab === 'claim-information' ? (
             <>
               {caseId === 'edge-closed-after-inactivity' ? (
