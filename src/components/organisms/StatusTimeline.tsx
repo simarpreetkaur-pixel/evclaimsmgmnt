@@ -66,7 +66,7 @@ export default function StatusTimeline({
                   data-timeline-id={item.id}
                   className={cn(
                     'relative flex flex-col gap-2 px-2 py-2',
-                    highlightedId === item.id && 'acko-reply-highlight',
+                    highlightedId === item.id && 'animate-acko-reply rounded-lg',
                   )}
                 >
                   {/* Timeline dot */}

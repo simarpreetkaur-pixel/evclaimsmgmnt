@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, FileSearch, FileText, Loader2, Upload } from 'lucide-react';
 
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/molecules/create-claim/CreateClaimPolicySidebar';
 import { CreateClaimStepActions } from '@/components/organisms/create-claim/CreateClaimStepActions';
 import { claimVehicleDetails } from '@/components/organisms/create-claim/CreateClaimFindVehicleStep';
+import { RegionFailure } from '@/components/molecules/SituationState';
 import { useDmsIntegrated } from '@/lib/prototype/dmsSimulation';
 import {
   Accordion,
@@ -315,6 +317,10 @@ export function CreateClaimReadingsDocumentsStep({
   onContinue,
 }: CreateClaimReadingsDocumentsStepProps) {
   const dms = useDmsIntegrated();
+  const uploadShouldFail = useSearchParams().get('case') === 'error-document-upload';
+  const [uploadErrorOpen, setUploadErrorOpen] = useState(false);
+  const failedSlot = useRef<UploadSlotId | null>(null);
+  const allowNextUpload = useRef(false);
   const uploadSlots = dms
     ? [...UPLOAD_SLOTS]
         .filter((slot) => DMS_UPLOAD_ORDER.includes(slot.id))
@@ -406,10 +412,27 @@ export function CreateClaimReadingsDocumentsStep({
     });
   };
 
+  const retryUpload = () => {
+    const slot = failedSlot.current;
+    setUploadErrorOpen(false);
+    allowNextUpload.current = true;
+    if (!slot) return;
+    const input = fileInputs.current[slot];
+    if (!input) return;
+    input.value = '';
+    input.click();
+  };
+
   const attachFile = (slotId: UploadSlotId, file: File | undefined) => {
     if (!file || attached[slotId]) {
       return;
     }
+    if (uploadShouldFail && !allowNextUpload.current) {
+      failedSlot.current = slotId;
+      setUploadErrorOpen(true);
+      return;
+    }
+    allowNextUpload.current = false;
     const next = { ...attached, [slotId]: file.name };
     setAttached(next);
     const requiredReady = uploadSlots
@@ -616,6 +639,21 @@ export function CreateClaimReadingsDocumentsStep({
         aria-label="Policy details"
         className={CREATE_CLAIM_POLICY_SIDEBAR_CLASS}
       />
+      <Dialog open={uploadErrorOpen} onOpenChange={setUploadErrorOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Document didn’t upload</DialogTitle>
+            <DialogDescription>
+              The file didn’t upload because of an error. Nothing was added to the claim.
+            </DialogDescription>
+          </DialogHeader>
+          <RegionFailure
+            title="Document didn’t upload"
+            description="The file didn’t upload because of an error. Nothing was added to the claim."
+            onRetry={retryUpload}
+          />
+        </DialogContent>
+      </Dialog>
       <Dialog open={previewSlot != null} onOpenChange={(open) => !open && setPreviewTarget(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>

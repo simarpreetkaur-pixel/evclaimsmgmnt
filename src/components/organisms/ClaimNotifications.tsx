@@ -7,7 +7,7 @@ import { Bell } from 'lucide-react';
 import { RegionFailure } from '@/components/molecules/SituationState';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { useClaimNotifications, useClaimNotificationStore } from '@/lib/prototype/claimNotifications';
+import { useClaimNotifications } from '@/lib/prototype/claimNotifications';
 import { usePartnerStore } from '@/lib/store/partner.store';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +15,6 @@ export function ClaimNotifications() {
   const router = useRouter();
   const partnerId = usePartnerStore((state) => state.partnerId);
   const items = useClaimNotifications();
-  const markRead = useClaimNotificationStore((state) => state.markRead);
   const caseId = useSearchParams().get('case');
   const [repliesRetried, setRepliesRetried] = useState(false);
   const repliesFailed = caseId === 'error-notifications' && !repliesRetried;
@@ -25,10 +24,9 @@ export function ClaimNotifications() {
     setRepliesRetried(false);
     if (caseId === 'error-notifications') setOpen(true);
   }, [caseId]);
-  const unread = items.some((item) => item.unread);
+  const unreadCount = items.filter((item) => item.unread).length;
 
-  const openClaim = (id: string, claimId: string, messageId: string) => {
-    markRead(id);
+  const openClaim = (claimId: string, messageId: string) => {
     setOpen(false);
     router.push(
       `/${partnerId}/dashboard/claim-details?claimNumber=${encodeURIComponent(claimId)}&tab=communication-log&pane=communication&message=${encodeURIComponent(messageId)}`,
@@ -41,12 +39,16 @@ export function ClaimNotifications() {
         type="button"
         variant="outline"
         size="icon"
-        aria-label={unread ? 'ACKO replies, unread' : 'Notifications'}
+        aria-label={unreadCount > 0 ? `ACKO replies, ${unreadCount} unread` : 'Notifications'}
         onClick={() => setOpen(true)}
         className="relative"
       >
         <Bell className="size-4" strokeWidth={1.75} />
-        {unread ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-600" /> : null}
+        {unreadCount > 0 ? (
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-medium leading-none text-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        ) : null}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="sm:max-w-md">
@@ -68,7 +70,7 @@ export function ClaimNotifications() {
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => openClaim(item.id, item.claimId, item.messageId)}
+                    onClick={() => openClaim(item.claimId, item.messageId)}
                     className={cn(
                       'flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left',
                       item.unread

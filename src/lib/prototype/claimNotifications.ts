@@ -7,9 +7,9 @@ const STORAGE_KEY = 'pp_claim_notifications';
 
 const SAMPLE_REPLIES: ClaimReplyNotification[] = [
   { id: 'sample-new', claimId: 'CLM-10490', messageId: 'reply-documents', unread: true, when: '2 hours ago' },
-  { id: 'sample-old-1', claimId: 'CLM-10476', messageId: 'reply-documents', unread: false, when: 'Yesterday' },
-  { id: 'sample-old-2', claimId: 'CLM-10455', messageId: 'reply-invoice', unread: false, when: '3 days ago' },
-  { id: 'sample-old-3', claimId: 'CLM-10471', messageId: 'reply-review', unread: false, when: 'Last week' },
+  { id: 'sample-old-1', claimId: 'CLM-10476', messageId: 'reply-documents', unread: true, when: 'Yesterday' },
+  { id: 'sample-old-2', claimId: 'CLM-10455', messageId: 'reply-invoice', unread: true, when: '3 days ago' },
+  { id: 'sample-old-3', claimId: 'CLM-10471', messageId: 'reply-review', unread: true, when: 'Last week' },
 ];
 
 function withSamples(items: ClaimReplyNotification[]): ClaimReplyNotification[] {

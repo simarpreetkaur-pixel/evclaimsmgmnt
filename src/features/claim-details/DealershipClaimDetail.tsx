@@ -1264,7 +1264,7 @@ function CommunicationLog({
             data-note-id={entry.id}
             className={cn(
               'border-claims-management-table-border flex items-start gap-3 border-b px-2 py-3 last:border-b-0',
-              highlightedId === entry.id && 'acko-reply-highlight',
+              highlightedId === entry.id && 'animate-acko-reply rounded-lg',
             )}
           >
             <span className="bg-create-claim-button/10 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md">
@@ -1435,6 +1435,9 @@ export default function DealershipClaimDetail() {
   const openCommunication = searchParams.get('pane') === 'communication';
   const requestedMessage = searchParams.get('message');
   const [highlightedMessage, setHighlightedMessage] = useState<string | null>(null);
+  const highlightedFor = useRef<string | null>(null);
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
 
   useEffect(() => {
     setTab(openCommunication ? 'communication-log' : 'claim-information');
@@ -1447,12 +1450,19 @@ export default function DealershipClaimDetail() {
   }, [claimNumber, openCommunication, story]);
 
   useEffect(() => {
-    if (!requestedMessage) return;
-    setTab('communication-log');
-    setHighlightedMessage(requestedMessage);
-    const timer = window.setTimeout(() => setHighlightedMessage(null), 2400);
+    if (tab !== 'communication-log' || !claim) return;
+    const unreadReply = notificationsRef.current.find((item) => item.claimId === claim.id && item.unread);
+    const target = requestedMessage || unreadReply?.messageId;
+    if (!target) return;
+    const key = `${claim.id}:${target}`;
+    if (highlightedFor.current === key) return;
+    highlightedFor.current = key;
+    setHighlightedMessage(target);
+    const timer = window.setTimeout(() => {
+      setHighlightedMessage((current) => (current === target ? null : current));
+    }, 2400);
     return () => window.clearTimeout(timer);
-  }, [claimNumber, requestedMessage]);
+  }, [claim?.id, requestedMessage, tab]);
 
   const openOnDocuments = searchParams.get('tab') === 'documents';
   const detailsScrollerRef = useRef<HTMLDivElement>(null);
@@ -1516,12 +1526,12 @@ export default function DealershipClaimDetail() {
     previousClaimId.current = claim.id;
     if (claimChanged) {
       logOpenForClaim.current = null;
-      return;
     }
 
     const ackoReplies = claimConversation(claim, story).filter((message) => message.from === 'acko');
     const stickyReply = (message: { id: string }) => message.id === 'reply-partial' || message.id === 'reply-rejected';
-    if (tab === 'communication-log') {
+    const logIsOpen = tab === 'communication-log' && (!claimChanged || openCommunication);
+    if (logIsOpen) {
       logOpenForClaim.current = claim.id;
       const keys = ackoReplies.filter((message) => !stickyReply(message)).map((message) => `${claim.id}:${message.id}`);
       setReadAckoKeys((current) => {
@@ -1548,7 +1558,7 @@ export default function DealershipClaimDetail() {
     const stickyKeys = ackoReplies.filter(stickyReply).map((message) => `${claim.id}:${message.id}`);
     setDismissedAckoKeys((current) => [...new Set([...current, ...stickyKeys])]);
     logOpenForClaim.current = null;
-  }, [claim, markNotificationRead, notifications, story, tab]);
+  }, [claim, markNotificationRead, notifications, openCommunication, story, tab]);
 
   if (!claimsReady) {
     return null;
@@ -1669,9 +1679,20 @@ export default function DealershipClaimDetail() {
             <p className="text-sm text-pagination-text-muted">{lastActivityLabel(latestActivity.at)}</p>
           ) : null}
         </div>
-        <Button type="button" variant="outline" onClick={openRaise} className="h-9 px-4 text-sm font-medium">
-          Write to ACKO
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {needsDocuments && showRequest ? (
+            <Button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              className="h-9 rounded-[6px] bg-[#6841e6] px-4 text-sm font-medium text-white shadow-none hover:bg-[#5c3acc]"
+            >
+              Upload
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" onClick={openRaise} className="h-9 px-4 text-sm font-medium">
+            Write to ACKO
+          </Button>
+        </div>
       </div>
 
       <SegmentedTabs

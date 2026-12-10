@@ -57,7 +57,7 @@ export function CreateClaimPrototypeFlow() {
   const [claimSent, setClaimSent] = useState(false);
   const [submitBlocked, setSubmitBlocked] = useState(false);
   const handleMatchedChange = useCallback((matched: boolean) => {
-    if (caseId === 'error-submit-claim') return;
+    if (caseId === 'error-submit-claim' || caseId === 'error-document-upload') return;
     setVehicleFound(matched);
   }, [caseId]);
 
@@ -67,6 +67,12 @@ export function CreateClaimPrototypeFlow() {
       setWhatHappened(SAMPLE_WHAT_HAPPENED);
       setReadings(SAMPLE_READINGS);
       setStep('review-and-submit');
+      return;
+    }
+    if (caseId === 'error-document-upload') {
+      setVehicleFound(true);
+      setWhatHappened(SAMPLE_WHAT_HAPPENED);
+      setStep('readings-and-documents');
       return;
     }
     if (caseId === 'edge-dms-failed') {

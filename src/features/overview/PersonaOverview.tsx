@@ -112,7 +112,10 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
     const stage = stages[item.id];
     return stage?.filter !== 'in-review' && stage?.filter !== 'invoice-review';
   });
-  const visibleActions = actions.filter((item) => actionFilter === 'all' || item.group === actionFilter);
+  const visibleActions = actions
+    .filter((item) => actionFilter === 'all' || item.group === actionFilter)
+    .slice()
+    .sort((left, right) => (left.daysLeft ?? Number.POSITIVE_INFINITY) - (right.daysLeft ?? Number.POSITIVE_INFINITY));
   const actionCounts = {
     all: actions.length,
     documents: actions.filter((item) => item.group === 'documents').length,
@@ -139,9 +142,9 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
 
       {variant === 'ops' ? (
         <div className="grid gap-4 md:grid-cols-3">
-          <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
+          <MetricCard label="Ongoing claims" value="14" detail={'\u00A0'} />
           <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="accent" />
-          <MetricCard label="Payment pending" value="3" detail="ACKO to pay" />
+          <MetricCard label="Payment pending" value="3" detail={'\u00A0'} />
         </div>
       ) : null}
 
@@ -195,7 +198,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-semibold leading-none text-pagination-text">Waiting on you</h2>
-            <p className="text-sm text-pagination-text-muted">Claims waiting on you. Oldest first.</p>
+            <p className="text-sm text-pagination-text-muted">Claims waiting on you. Most urgent first.</p>
           </div>
           {waitingFailed ? (
             <div className="border-claims-management-table-border rounded-lg border bg-white">

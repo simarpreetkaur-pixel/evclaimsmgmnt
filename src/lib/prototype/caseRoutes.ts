@@ -15,6 +15,7 @@ export function prototypeCaseDestination(caseId: string): PrototypeCaseDestinati
       return { path: 'claims-management', query: `case=${caseId}` };
     case 'error-vehicle-search':
     case 'error-submit-claim':
+    case 'error-document-upload':
     case 'edge-out-of-warranty':
     case 'edge-no-vehicle':
     case 'edge-cover-not-started':

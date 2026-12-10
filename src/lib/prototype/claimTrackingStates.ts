@@ -105,6 +105,11 @@ export const ERROR_CASES: PrototypeStory[] = [
     story: 'I clicked Submit claim and it didn’t go through, so it never moved to In review with ACKO.',
   },
   {
+    id: 'error-document-upload',
+    title: 'Document upload failed',
+    story: 'I tried to upload a document while raising a claim and it didn’t go through. I need to try again.',
+  },
+  {
     id: 'error-claim-page',
     title: 'Claim page didn’t load',
     story: 'I opened a claim from the list and the claim page didn’t load.',
