@@ -126,7 +126,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
     <div className={PAGE_LAYOUT_CLASS}>
       <PageHeading
         title={firstName ? `Welcome, ${firstName}` : 'Welcome'}
-        subtitle={`Here's how ${dealershipName} is doing this month.`}
+        subtitle={`Here's how ${dealershipName} is doing.`}
         actions={
           showRaise ? (
             <Button asChild className="rounded-[6px] bg-[#6841e6] text-white shadow-none hover:bg-[#5c3acc]">
@@ -198,7 +198,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-semibold leading-none text-pagination-text">Waiting on you</h2>
-            <p className="text-sm text-pagination-text-muted">Claims waiting on you. Most urgent first.</p>
+            <p className="text-sm text-pagination-text-muted">Claims waiting on you.</p>
           </div>
           {waitingFailed ? (
             <div className="border-claims-management-table-border rounded-lg border bg-white">
