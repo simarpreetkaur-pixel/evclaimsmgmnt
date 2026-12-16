@@ -32,6 +32,7 @@ const SAMPLE_WHAT_HAPPENED: WhatHappenedDraft = {
   observation: 'Range fell below 50 km after a full charge. The workshop photographed the BMS screen.',
   failedOn: '14/11/2026',
   closestMatch: 'State of health degradation',
+  voiceMessage: null,
 };
 
 const SAMPLE_READINGS: ReadingsDraft = {
@@ -57,7 +58,14 @@ export function CreateClaimPrototypeFlow() {
   const [claimSent, setClaimSent] = useState(false);
   const [submitBlocked, setSubmitBlocked] = useState(false);
   const handleMatchedChange = useCallback((matched: boolean) => {
-    if (caseId === 'error-submit-claim' || caseId === 'error-document-upload') return;
+    if (
+      caseId === 'error-submit-claim' ||
+      caseId === 'error-document-upload' ||
+      caseId === 'error-voice-recording' ||
+      caseId === 'edge-voice-recorded'
+    ) {
+      return;
+    }
     setVehicleFound(matched);
   }, [caseId]);
 
@@ -73,6 +81,11 @@ export function CreateClaimPrototypeFlow() {
       setVehicleFound(true);
       setWhatHappened(SAMPLE_WHAT_HAPPENED);
       setStep('readings-and-documents');
+      return;
+    }
+    if (caseId === 'error-voice-recording' || caseId === 'edge-voice-recorded') {
+      setVehicleFound(true);
+      setStep('what-happened');
       return;
     }
     if (caseId === 'edge-dms-failed') {

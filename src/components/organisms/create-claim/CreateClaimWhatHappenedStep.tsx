@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ArrowRight, CalendarIcon } from 'lucide-react';
 
 import {
@@ -21,6 +22,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  CreateClaimVoiceMessage,
+  type VoiceMessage,
+} from '@/components/organisms/create-claim/CreateClaimVoiceMessage';
 import { cn } from '@/lib/utils';
 
 const FAILURE_MATCHES = [
@@ -43,6 +48,7 @@ export type WhatHappenedDraft = {
   observation: string;
   failedOn: string;
   closestMatch: string;
+  voiceMessage: VoiceMessage | null;
 };
 
 type CreateClaimWhatHappenedStepProps = {
@@ -72,14 +78,24 @@ export function CreateClaimWhatHappenedStep({
   onContinue,
 }: CreateClaimWhatHappenedStepProps) {
   const dms = useDmsIntegrated();
+  const caseId = useSearchParams().get('case');
   const [customerSaid, setCustomerSaid] = useState('');
   const [failedOn, setFailedOn] = useState<Date | undefined>();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [closestMatch, setClosestMatch] = useState('');
+  const [voiceMessage, setVoiceMessage] = useState<VoiceMessage | null>(null);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [voiceCase, setVoiceCase] = useState(caseId);
 
+  if (voiceCase !== caseId) {
+    setVoiceCase(caseId);
+    setVoiceMessage(null);
+  }
+
+  const hasAnswer = customerSaid.trim().length > 0 || voiceMessage != null;
   const complete = useMemo(
-    () => customerSaid.trim().length > 0 && failedOn != null && closestMatch.length > 0,
-    [closestMatch, customerSaid, failedOn],
+    () => hasAnswer && failedOn != null && closestMatch.length > 0 && !recordingVoice,
+    [closestMatch, failedOn, hasAnswer, recordingVoice],
   );
 
   return (
@@ -93,6 +109,7 @@ export function CreateClaimWhatHappenedStep({
               observation: customerSaid.trim(),
               failedOn: formatFailureDate(failedOn),
               closestMatch,
+              voiceMessage,
             });
           }
         }}
@@ -101,11 +118,18 @@ export function CreateClaimWhatHappenedStep({
         <Field id="customer-said" label="What happened and when did you observe this?">
           <Textarea
             id="customer-said"
-            required
             value={customerSaid}
             onChange={(event) => setCustomerSaid(event.target.value)}
             placeholder="In their own words — Hindi or Hinglish is fine"
             className="border-policy-search-border min-h-24 w-full bg-white px-3 py-2 text-sm shadow-policy-search"
+          />
+          <CreateClaimVoiceMessage
+            key={caseId ?? 'default'}
+            value={voiceMessage}
+            onChange={setVoiceMessage}
+            onRecordingChange={setRecordingVoice}
+            recordShouldFail={caseId === 'error-voice-recording'}
+            startWithSample={caseId === 'edge-voice-recorded'}
           />
         </Field>
 

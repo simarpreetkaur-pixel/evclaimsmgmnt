@@ -110,6 +110,11 @@ export const ERROR_CASES: PrototypeStory[] = [
     story: 'I tried to upload a document while raising a claim and it didn’t go through. I need to try again.',
   },
   {
+    id: 'error-voice-recording',
+    title: 'Voice record didn’t record',
+    story: 'I tried to record what the customer said and the voice record didn’t save. I need to try again.',
+  },
+  {
     id: 'error-claim-page',
     title: 'Claim page didn’t load',
     story: 'I opened a claim from the list and the claim page didn’t load.',
@@ -171,6 +176,11 @@ export const EDGE_CASES: PrototypeStory[] = [
     id: 'edge-claim-search-empty',
     title: 'Claim search has no match',
     story: 'I searched the claims list for a customer who is not there, so the list should be empty.',
+  },
+  {
+    id: 'edge-voice-recorded',
+    title: 'One voice record is already recorded',
+    story: 'I recorded what the customer said. I can listen to it, record again to replace it, or delete it.',
   },
   {
     id: 'edge-impact-damage',

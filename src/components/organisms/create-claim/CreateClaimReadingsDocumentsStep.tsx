@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, FileSearch, FileText, Loader2, Upload } from 'lucide-react';
+import { ArrowRight, FileSearch, Loader2, Trash2, Upload } from 'lucide-react';
 
 import {
   CREATE_CLAIM_POLICY_SIDEBAR_CLASS,
@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 const UPLOAD_SLOTS = [
@@ -37,6 +38,13 @@ const UPLOAD_SLOTS = [
 ] as const;
 
 type UploadSlotId = (typeof UPLOAD_SLOTS)[number]['id'];
+
+type ClaimUpload = {
+  key: string;
+  title: string;
+  fileName: string;
+  slotId: UploadSlotId | null;
+};
 
 const DMS_UPLOAD_ORDER: UploadSlotId[] = ['purchase-invoice', 'ather-claim'];
 
@@ -319,16 +327,15 @@ export function CreateClaimReadingsDocumentsStep({
   const dms = useDmsIntegrated();
   const uploadShouldFail = useSearchParams().get('case') === 'error-document-upload';
   const [uploadErrorOpen, setUploadErrorOpen] = useState(false);
-  const failedSlot = useRef<UploadSlotId | null>(null);
   const allowNextUpload = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadSlots = dms
     ? [...UPLOAD_SLOTS]
         .filter((slot) => DMS_UPLOAD_ORDER.includes(slot.id))
         .sort((left, right) => DMS_UPLOAD_ORDER.indexOf(left.id) - DMS_UPLOAD_ORDER.indexOf(right.id))
     : UPLOAD_SLOTS;
-  const [attached, setAttached] = useState<Partial<Record<UploadSlotId, string>>>({});
-  const fileInputs = useRef<Partial<Record<UploadSlotId, HTMLInputElement | null>>>({});
-  const [previewTarget, setPreviewTarget] = useState<UploadSlotId | null>(null);
+  const [documents, setDocuments] = useState<ClaimUpload[]>([]);
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [readLabel, setReadLabel] = useState('');
   const [activeField, setActiveField] = useState<string | null>(null);
@@ -341,7 +348,11 @@ export function CreateClaimReadingsDocumentsStep({
   const dmsApplied = useRef(false);
   const fillTimers = useRef<number[]>([]);
 
-  const documentsReady = uploadSlots.every((slot) => Boolean(attached[slot.id]));
+  const documentsReady = uploadSlots.every((slot) => documents.some((document) => document.slotId === slot.id));
+  const visibleDocuments = [
+    ...uploadSlots.flatMap((slot) => documents.filter((document) => document.slotId === slot.id)),
+    ...documents.filter((document) => document.slotId == null),
+  ];
   const complete = useMemo(
     () =>
       odometerKm.trim().length > 0 &&
@@ -376,7 +387,7 @@ export function CreateClaimReadingsDocumentsStep({
     setBin(FILLED_READINGS.bin);
   };
 
-  const startReading = (names: Partial<Record<UploadSlotId, string>>) => {
+  const startReading = (titles: string[]) => {
     if (readStarted.current) {
       return;
     }
@@ -388,12 +399,12 @@ export function CreateClaimReadingsDocumentsStep({
       return;
     }
 
-    const uploaded = uploadSlots.filter((slot) => names[slot.id]);
+    const labels = titles.length > 0 ? titles : ['the documents'];
     setReading(true);
-    uploaded.forEach((slot, index) => {
-      queue(index * 500, () => setReadLabel(`Reading ${names[slot.id]}`));
+    labels.forEach((title, index) => {
+      queue(index * 500, () => setReadLabel(`Reading ${title}`));
     });
-    const fillStart = uploaded.length * 500;
+    const fillStart = labels.length * 500;
     queue(fillStart, () => {
       setReadLabel('Filling job card and battery identification number');
       setJobCardNumber(FILLED_READINGS.jobCardNumber);
@@ -413,38 +424,37 @@ export function CreateClaimReadingsDocumentsStep({
   };
 
   const retryUpload = () => {
-    const slot = failedSlot.current;
     setUploadErrorOpen(false);
     allowNextUpload.current = true;
-    if (!slot) return;
-    const input = fileInputs.current[slot];
+    const input = fileInputRef.current;
     if (!input) return;
     input.value = '';
     input.click();
   };
 
-  const attachFile = (slotId: UploadSlotId, file: File | undefined) => {
-    if (!file || attached[slotId]) {
-      return;
-    }
+  const addDocuments = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
     if (uploadShouldFail && !allowNextUpload.current) {
-      failedSlot.current = slotId;
       setUploadErrorOpen(true);
       return;
     }
     allowNextUpload.current = false;
-    const next = { ...attached, [slotId]: file.name };
-    setAttached(next);
-    const requiredReady = uploadSlots
-      .filter((slot) => slot.required)
-      .every((slot) => Boolean(next[slot.id]));
-    if (!dms && requiredReady) {
-      startReading(next);
-    }
+    const missing = uploadSlots.filter((slot) => !documents.some((document) => document.slotId === slot.id));
+    if (missing.length === 0) return;
+    setDocuments([
+      ...documents,
+      ...missing.map((slot) => ({
+        key: slot.id,
+        title: slot.title,
+        fileName: slot.fileName,
+        slotId: slot.id,
+      })),
+    ]);
+    if (!dms) startReading(uploadSlots.map((slot) => slot.title));
   };
 
-  const previewSlot = uploadSlots.find((slot) => slot.id === previewTarget) ?? null;
-  const preview = previewTarget ? DOCUMENT_PREVIEWS[previewTarget] : null;
+  const previewDocument = documents.find((document) => document.key === previewKey) ?? null;
+  const preview = previewDocument?.slotId ? DOCUMENT_PREVIEWS[previewDocument.slotId] : null;
   const filledClass = (field: string) =>
     cn(fieldClassName, activeField === field && 'bg-violet-50 shadow-[0_0_0_2px_rgba(139,92,246,0.45)]');
 
@@ -464,9 +474,10 @@ export function CreateClaimReadingsDocumentsStep({
             stateOfHealth: '',
             cellImbalance: '',
             serviceHistory: [],
-            documents: uploadSlots.flatMap((slot) =>
-              attached[slot.id] ? [{ title: slot.title, fileName: attached[slot.id] as string }] : [],
-            ),
+            documents: visibleDocuments.map((document) => ({
+              title: document.title,
+              fileName: document.fileName,
+            })),
           });
         }}
       >
@@ -475,8 +486,8 @@ export function CreateClaimReadingsDocumentsStep({
           <h2 className="text-lg font-semibold text-pagination-text">Readings and documents</h2>
           <p className="text-sm leading-5 text-pagination-text-muted">
             {dms
-              ? 'Job card and battery identification number are filled from the documents. Enter the odometer yourself.'
-              : 'Upload the documents. Job card and battery identification number fill in from them. Enter the odometer yourself.'}
+              ? 'Upload the purchase invoice and Ather claim document. Job card and battery identification number are filled from them. Enter the odometer yourself.'
+              : 'Upload the battery images, service history, Ather claim document, and purchase invoice together. Job card and battery identification number fill in from them. Enter the odometer yourself.'}
           </p>
         </div>
 
@@ -488,73 +499,89 @@ export function CreateClaimReadingsDocumentsStep({
             className="gap-3"
           >
             <ReadingSection id="documents" title="Documents">
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {uploadSlots.map((slot) => {
-                    const fileName = attached[slot.id];
-                    if (fileName) {
-                      return (
-                        <button
-                          key={slot.id}
-                          type="button"
-                          onClick={() => setPreviewTarget(slot.id)}
-                          className="border-claims-management-table-border flex h-[76px] w-full items-center gap-3 overflow-hidden rounded-[14px] border bg-white p-4 text-left shadow-xs"
+              <div className="flex flex-col gap-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  aria-label="Upload documents"
+                  onChange={(event) => {
+                    addDocuments(event.target.files);
+                    event.target.value = '';
+                  }}
+                />
+                {visibleDocuments.length > 0 ? (
+                  <>
+                    <ul className="border-claims-management-table-border overflow-hidden rounded-lg border bg-white">
+                      {visibleDocuments.map((document) => (
+                        <li
+                          key={document.key}
+                          className="border-claims-management-table-border flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0"
                         >
-                          <span className="border-claims-management-table-border flex size-10 shrink-0 items-center justify-center rounded-md border bg-slate-50">
-                            <FileText className="size-5 text-pagination-text-muted" aria-hidden />
-                          </span>
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="truncate text-sm font-semibold text-pagination-text">
-                              {slot.title}
-                            </span>
-                            <span className="truncate text-sm text-pagination-text-muted">{fileName}</span>
-                          </span>
-                        </button>
-                      );
-                    }
-
-                    return (
-                      <div key={slot.id} className="min-w-0">
-                        <input
-                          ref={(node) => {
-                            fileInputs.current[slot.id] = node;
-                          }}
-                          type="file"
-                          className="hidden"
-                          aria-label={`Upload ${slot.title}`}
-                          onChange={(event) => {
-                            attachFile(slot.id, event.target.files?.[0]);
-                            event.target.value = '';
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputs.current[slot.id]?.click()}
-                          className="border-claims-management-table-border flex h-[76px] w-full items-center gap-3 overflow-hidden rounded-[14px] border border-dashed bg-white p-4 text-left shadow-xs"
-                        >
-                          <span className="border-claims-management-table-border flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed bg-slate-50">
-                            <Upload className="size-5 text-pagination-text-muted opacity-50" aria-hidden />
-                          </span>
-                          <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="truncate text-sm font-semibold text-pagination-text">
-                              {slot.title}
-                            </span>
-                            <span className="truncate text-sm text-pagination-text-muted">
-                              Click to upload
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                {dms ? null : (
-                  <p className="text-sm text-pagination-text-muted">
-                    Upload each document. Any file is fine. Job card and battery identification number fill in once the required documents are attached.
-                  </p>
+                          <p className="min-w-0 truncate text-sm font-semibold text-pagination-text">{document.title}</p>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setPreviewKey(document.key)}
+                              className="h-9 px-4 text-sm font-medium"
+                            >
+                              Preview
+                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="size-9 rounded-[6px]"
+                                  aria-label={`Delete ${document.title}`}
+                                  onClick={() => {
+                                    setDocuments((current) => current.filter((item) => item.key !== document.key));
+                                    if (previewKey === document.key) setPreviewKey(null);
+                                  }}
+                                >
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Delete</TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-9 w-fit rounded-[6px] px-4 text-sm font-medium"
+                    >
+                      <Upload className="size-4" />
+                      Upload more
+                    </Button>
+                  </>
+                ) : (
+                  <div className="border-claims-management-table-border flex flex-col items-center gap-3 rounded-lg border border-dashed bg-slate-50 px-6 py-8 text-center">
+                    <span className="border-claims-management-table-border flex size-10 items-center justify-center rounded-md border bg-white">
+                      <Upload className="size-5 text-pagination-text" aria-hidden />
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-semibold text-pagination-text">Upload the documents together</p>
+                      <p className="text-sm text-pagination-text-muted">Choose one or more PDF, JPG, or PNG files.</p>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-9 rounded-[6px] bg-[#6841e6] px-4 text-sm font-medium text-white shadow-none hover:bg-[#5c3acc]"
+                    >
+                      <Upload className="size-4" />
+                      Upload documents
+                    </Button>
+                  </div>
                 )}
                 {reading ? (
-                  <div className="flex h-10 items-center gap-2" role="status">
+                  <div className="flex items-center gap-2" role="status">
                     <Loader2 className="size-4 shrink-0 animate-spin text-pagination-text-muted" aria-hidden />
                     <p className="text-sm text-pagination-text">{readLabel}</p>
                   </div>
@@ -654,13 +681,17 @@ export function CreateClaimReadingsDocumentsStep({
           />
         </DialogContent>
       </Dialog>
-      <Dialog open={previewSlot != null} onOpenChange={(open) => !open && setPreviewTarget(null)}>
+      <Dialog open={previewDocument != null} onOpenChange={(open) => !open && setPreviewKey(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{previewSlot?.title}</DialogTitle>
-            <DialogDescription>{previewSlot && attached[previewSlot.id]}</DialogDescription>
+            <DialogTitle>{previewDocument?.title}</DialogTitle>
+            <DialogDescription>{previewDocument?.fileName}</DialogDescription>
           </DialogHeader>
-          {preview ? <DocumentPreview page={preview.page} highlight={preview.highlight} /> : null}
+          {preview ? (
+            <DocumentPreview page={preview.page} highlight={preview.highlight} />
+          ) : previewDocument ? (
+            <DocumentPreview page={previewDocument.title} highlight={previewDocument.fileName} />
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

@@ -21,6 +21,7 @@ import {
   type ReadingsDraft,
 } from '@/components/organisms/create-claim/CreateClaimReadingsDocumentsStep';
 import type { WhatHappenedDraft } from '@/components/organisms/create-claim/CreateClaimWhatHappenedStep';
+import { VoiceMessagePlayback } from '@/components/organisms/create-claim/CreateClaimVoiceMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -232,6 +233,11 @@ export function CreateClaimReviewSubmitStep({
                 { label: 'Closest failure match', value: whatHappened.closestMatch },
               ]}
             />
+            {whatHappened.voiceMessage ? (
+              <div className="mt-4">
+                <VoiceMessagePlayback message={whatHappened.voiceMessage} />
+              </div>
+            ) : null}
           </ReviewSection>
 
           <ReviewSection title="Odometer, job card and BIN">

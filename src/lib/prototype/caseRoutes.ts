@@ -16,6 +16,8 @@ export function prototypeCaseDestination(caseId: string): PrototypeCaseDestinati
     case 'error-vehicle-search':
     case 'error-submit-claim':
     case 'error-document-upload':
+    case 'error-voice-recording':
+    case 'edge-voice-recorded':
     case 'edge-out-of-warranty':
     case 'edge-no-vehicle':
     case 'edge-cover-not-started':
