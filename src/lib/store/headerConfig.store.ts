@@ -5,18 +5,18 @@ export type HeaderPartnerId = 'ather' | 'hero-vida';
 export const HEADER_DEALERSHIP_OPTIONS: Array<{
   value: string;
   label: string;
-  partnerId: HeaderPartnerId;
+  partnerIds: HeaderPartnerId[];
   hasProductFilter?: boolean;
 }> = [
-  { value: 'kalyani_indiranagar', label: 'Kalyani Motors, Indiranagar', partnerId: 'ather' },
-  { value: 'advaith_sarjapur', label: 'Advaith Mobility, Sarjapur', partnerId: 'hero-vida' },
-  { value: 'bimal_bellandur', label: 'Bimal Auto, Bellandur', partnerId: 'ather' },
-  { value: 'trident_whitefield', label: 'Trident Electric, Whitefield', partnerId: 'hero-vida' },
-  { value: 'garuda_koramangala', label: 'Garuda Motors, Koramangala', partnerId: 'ather' },
+  { value: 'kalyani_indiranagar', label: 'Kalyani Motors, Indiranagar', partnerIds: ['ather'] },
+  { value: 'advaith_sarjapur', label: 'Advaith Mobility, Sarjapur', partnerIds: ['hero-vida'] },
+  { value: 'bimal_bellandur', label: 'Bimal Auto, Bellandur', partnerIds: ['ather'] },
+  { value: 'trident_whitefield', label: 'Trident Electric, Whitefield', partnerIds: ['hero-vida'] },
+  { value: 'garuda_koramangala', label: 'Garuda Motors, Koramangala', partnerIds: ['ather'] },
   {
     value: 'sireesh_jayanagar',
     label: 'Sireesh Auto, Jayanagar',
-    partnerId: 'hero-vida',
+    partnerIds: ['ather', 'hero-vida'],
     hasProductFilter: true,
   },
 ];
@@ -44,10 +44,10 @@ export function getHeaderDealershipName(dealershipId: string): string {
   );
 }
 
-export function getHeaderDealershipPartnerId(dealershipId: string): HeaderPartnerId {
+export function getHeaderDealershipPartnerIds(dealershipId: string): HeaderPartnerId[] {
   return (
-    HEADER_DEALERSHIP_OPTIONS.find((option) => option.value === dealershipId)?.partnerId ??
-    HEADER_DEALERSHIP_OPTIONS[0].partnerId
+    HEADER_DEALERSHIP_OPTIONS.find((option) => option.value === dealershipId)?.partnerIds ??
+    HEADER_DEALERSHIP_OPTIONS[0].partnerIds
   );
 }
 
@@ -127,14 +127,26 @@ const DEALERSHIP_METRICS: Record<string, DealershipBaseMetrics> = {
 
 export function getHeaderConfigMetrics(
   dealershipId: string,
-  _partnerIds: string[],
+  partnerIds: string[],
   productIds: string[],
 ) {
   const base = DEALERSHIP_METRICS[dealershipId] ?? DEALERSHIP_METRICS.kalyani_indiranagar;
+  const availablePartners = getHeaderDealershipPartnerIds(dealershipId);
+  const hasMultiplePartners = availablePartners.length > 1;
+  const hasAther = partnerIds.includes('ather');
+  const hasVida = partnerIds.includes('hero-vida');
   const hasBattery = productIds.includes('battery');
   const hasComponent = productIds.includes('component');
 
+  const partnerFactor = !hasMultiplePartners
+    ? 1
+    : hasAther && hasVida
+      ? 1
+      : hasAther
+        ? 0.65
+        : 0.5;
   const productFactor = hasBattery && hasComponent ? 1 : hasBattery ? 0.72 : 0.42;
+  const combined = partnerFactor * productFactor;
 
   const isDefault =
     dealershipId === HEADER_DEALERSHIP_OPTIONS[0].value && hasBattery && hasComponent;
@@ -152,17 +164,21 @@ export function getHeaderConfigMetrics(
     };
   }
 
+  const partnerDelta = !hasMultiplePartners || (hasAther && hasVida) ? 0 : hasAther ? 1 : -2;
   const productDelta = hasBattery && hasComponent ? 0 : hasBattery ? 2 : -1;
-  const rotation = base.rotation + (hasBattery && hasComponent ? 0 : hasBattery ? 0 : 1);
+  const rotation =
+    base.rotation +
+    (!hasMultiplePartners || (hasAther && hasVida) ? 0 : hasAther ? 1 : 2) +
+    (hasBattery && hasComponent ? 0 : hasBattery ? 0 : 1);
 
   return {
-    ongoingClaims: Math.max(2, Math.round(base.ongoingClaims * productFactor)),
-    paymentPending: Math.max(1, Math.round(base.paymentPending * productFactor)),
-    claimsRaised: Math.max(5, Math.round(base.claimsRaised * productFactor)),
-    approvalRate: Math.min(98, Math.max(76, base.approvalRate + productDelta)),
+    ongoingClaims: Math.max(2, Math.round(base.ongoingClaims * combined)),
+    paymentPending: Math.max(1, Math.round(base.paymentPending * combined)),
+    claimsRaised: Math.max(5, Math.round(base.claimsRaised * combined)),
+    approvalRate: Math.min(98, Math.max(76, base.approvalRate + partnerDelta + productDelta)),
     avgDays: Math.max(5, base.avgDays + (hasComponent && !hasBattery ? 1 : 0)),
-    waitingLimit: Math.max(1, Math.min(5, Math.round(base.waitingLimit * productFactor))),
-    openClaimsLimit: Math.max(3, Math.min(14, Math.round(base.openClaimsLimit * productFactor))),
+    waitingLimit: Math.max(1, Math.min(5, Math.round(base.waitingLimit * combined))),
+    openClaimsLimit: Math.max(3, Math.min(14, Math.round(base.openClaimsLimit * combined))),
     rotation,
   };
 }
@@ -186,12 +202,12 @@ type HeaderConfigStore = {
 
 export const useHeaderConfigStore = create<HeaderConfigStore>((set) => ({
   selectedDealershipId: HEADER_DEALERSHIP_OPTIONS[0].value,
-  selectedPartnerIds: [HEADER_DEALERSHIP_OPTIONS[0].partnerId],
+  selectedPartnerIds: [...HEADER_DEALERSHIP_OPTIONS[0].partnerIds],
   selectedProductIds: ['battery', 'component'],
   setSelectedDealershipId: (selectedDealershipId) =>
     set({
       selectedDealershipId,
-      selectedPartnerIds: [getHeaderDealershipPartnerId(selectedDealershipId)],
+      selectedPartnerIds: [...getHeaderDealershipPartnerIds(selectedDealershipId)],
       selectedProductIds: ['battery', 'component'],
     }),
   setSelectedPartnerIds: (selectedPartnerIds) => set({ selectedPartnerIds }),

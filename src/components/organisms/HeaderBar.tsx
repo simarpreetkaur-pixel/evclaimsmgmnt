@@ -25,7 +25,7 @@ import { usePortfolioSelectionStore } from '@/lib/prototype/customers';
 import { getPrototypeEmail, getPrototypePersona, PROTOTYPE_MODE, type PrototypePersona } from '@/lib/prototype/session';
 import {
   dealershipHasProductFilter,
-  getHeaderDealershipPartnerId,
+  getHeaderDealershipPartnerIds,
   HEADER_PARTNER_OPTIONS,
   HEADER_PRODUCT_OPTIONS,
   useHeaderConfigStore,
@@ -128,9 +128,9 @@ export function HeaderBar() {
     setSelectedPartnerIds,
     setSelectedProductIds,
   } = useHeaderConfigStore();
-  const activePartnerId = getHeaderDealershipPartnerId(selectedDealershipId);
-  const availablePartnerOptions = HEADER_PARTNER_OPTIONS.filter(
-    (option) => option.id === activePartnerId,
+  const activePartnerIds = getHeaderDealershipPartnerIds(selectedDealershipId);
+  const availablePartnerOptions = HEADER_PARTNER_OPTIONS.filter((option) =>
+    activePartnerIds.includes(option.id),
   );
   const showProductFilter = dealershipHasProductFilter(selectedDealershipId);
   const isPortfolioView = persona === 'kam' || (persona === 'super' && superView === 'portfolio');
