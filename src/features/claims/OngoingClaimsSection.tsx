@@ -20,6 +20,12 @@ import { CLOSED_CLAIMS, OPEN_CLAIMS, type ClaimBucket, type ClaimRow } from '@/f
 import { useDataSource } from '@/lib/hooks/useDataSourceUrlState';
 import { useClaimStageStore } from '@/lib/prototype/claimStages';
 import { useRaisedClaimsStore } from '@/lib/prototype/raisedClaims';
+import { PROTOTYPE_MODE } from '@/lib/prototype/session';
+import {
+  getHeaderConfigMetrics,
+  rotateAndSlice,
+  useHeaderConfigStore,
+} from '@/lib/store/headerConfig.store';
 import type { DataSource } from '@/lib/constants/global.constants';
 import { appendSourceQueryParam } from '@/lib/utils/dataSource.utils';
 import { cn } from '@/lib/utils';
@@ -61,6 +67,14 @@ const CLAIM_TABS: { id: ClaimBucket | 'open'; label: string }[] = [
 export function OngoingClaimsSection() {
   const { partner } = useParams<{ partner: string }>();
   const currentSource = useDataSource();
+  const selectedDealershipId = useHeaderConfigStore((state) => state.selectedDealershipId);
+  const selectedPartnerIds = useHeaderConfigStore((state) => state.selectedPartnerIds);
+  const selectedProductIds = useHeaderConfigStore((state) => state.selectedProductIds);
+  const headerMetrics = getHeaderConfigMetrics(
+    selectedDealershipId,
+    selectedPartnerIds,
+    selectedProductIds,
+  );
   const raisedClaims = useRaisedClaimsStore((state) => state.claims);
   const hydrateRaisedClaims = useRaisedClaimsStore((state) => state.hydrate);
   const stages = useClaimStageStore((state) => state.stages);
@@ -93,7 +107,10 @@ export function OngoingClaimsSection() {
       next: 'In review',
       bucket: 'acko' as const,
     }));
-  const openClaims = [...raisedRows, ...OPEN_CLAIMS].map((claim) => {
+  const scopedOpenClaims = PROTOTYPE_MODE
+    ? rotateAndSlice(OPEN_CLAIMS, headerMetrics.rotation, headerMetrics.openClaimsLimit)
+    : OPEN_CLAIMS;
+  const openClaims = [...raisedRows, ...scopedOpenClaims].map((claim) => {
     const stage = stages[claim.id];
     if (!stage) return claim;
     if (stage.filter === 'in-review' || stage.filter === 'invoice-review') {

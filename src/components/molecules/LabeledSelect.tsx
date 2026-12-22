@@ -234,7 +234,7 @@ export default function LabeledSelect({
           className,
         )}
       >
-        <span className="flex-1 truncate text-left">
+        <span className="min-w-0 flex-1 truncate text-left">
           <span className="text-pagination-text-muted">{label}: </span>
           {selectedOption ? (
             <span>{getOptionLabel(selectedOption)}</span>

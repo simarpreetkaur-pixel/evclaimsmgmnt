@@ -18,9 +18,18 @@ import {
   PARTNER_META,
 } from '@/lib/constants/partnerMeta.constants';
 import { BrandCheckboxSelect } from '@/components/molecules/BrandCheckboxSelect';
+import { DealershipWorkspaceSelect } from '@/components/molecules/DealershipWorkspaceSelect';
+import { HeaderCheckboxSelect } from '@/components/molecules/HeaderCheckboxSelect';
 import { PortfolioScopeSelect } from '@/components/molecules/PortfolioScopeSelect';
 import { usePortfolioSelectionStore } from '@/lib/prototype/customers';
 import { getPrototypeEmail, getPrototypePersona, PROTOTYPE_MODE, type PrototypePersona } from '@/lib/prototype/session';
+import {
+  dealershipHasProductFilter,
+  getHeaderDealershipPartnerId,
+  HEADER_PARTNER_OPTIONS,
+  HEADER_PRODUCT_OPTIONS,
+  useHeaderConfigStore,
+} from '@/lib/store/headerConfig.store';
 import { useUserProfileStore } from '@/lib/store/userProfile.store';
 import { ClaimNotifications } from './ClaimNotifications';
 import { withBasePath } from '@/lib/utils/basePath';
@@ -111,7 +120,21 @@ export function HeaderBar() {
   const superView = usePortfolioSelectionStore((state) => state.superView);
   const [persona, setPersona] = useState<PrototypePersona | null>(null);
   const [logoSrc, setLogoSrc] = useState(activePartnerIconSrc);
-  const showBrandSelect = PROTOTYPE_MODE && isAtherDealership && persona !== null && persona !== 'ops';
+  const {
+    selectedDealershipId,
+    selectedPartnerIds,
+    selectedProductIds,
+    setSelectedDealershipId,
+    setSelectedPartnerIds,
+    setSelectedProductIds,
+  } = useHeaderConfigStore();
+  const activePartnerId = getHeaderDealershipPartnerId(selectedDealershipId);
+  const availablePartnerOptions = HEADER_PARTNER_OPTIONS.filter(
+    (option) => option.id === activePartnerId,
+  );
+  const showProductFilter = dealershipHasProductFilter(selectedDealershipId);
+  const isPortfolioView = persona === 'kam' || (persona === 'super' && superView === 'portfolio');
+  const showDummyConfigHeader = PROTOTYPE_MODE && !isPortfolioView;
 
   useEffect(() => {
     if (!PROTOTYPE_MODE) {
@@ -126,16 +149,12 @@ export function HeaderBar() {
 
   return (
     <header className="border-border flex items-center justify-between border-b px-6 py-2">
-      {isAtherDealership && !showBrandSelect ? (
-        <AppImage
-          src="/images/partners/ather-logo.png"
-          alt="Ather"
-          width={626}
-          height={234}
-          className="h-8 w-auto"
-          style={{ width: 'auto', height: 32 }}
+      {showDummyConfigHeader ? (
+        <DealershipWorkspaceSelect
+          selectedDealershipId={selectedDealershipId}
+          onSelectDealership={setSelectedDealershipId}
         />
-      ) : !isAtherDealership ? (
+      ) : !PROTOTYPE_MODE && !isAtherDealership ? (
         <div className="flex items-center gap-2">
           {logoSrc ? (
             <div className="text-foreground flex size-8 items-center justify-center overflow-hidden shadow-xs">
@@ -159,26 +178,43 @@ export function HeaderBar() {
         </div>
       ) : null}
 
-      <div className="ml-auto flex items-center gap-3">
-        {showBrandSelect ? <BrandCheckboxSelect /> : null}
-        {persona === 'kam' ? null : (
+      <div className="ml-auto flex items-center gap-2.5">
+        {showDummyConfigHeader ? (
+          <>
+            <HeaderCheckboxSelect
+              label="Partner"
+              options={availablePartnerOptions}
+              selectedIds={selectedPartnerIds}
+              onSelectedIdsChange={setSelectedPartnerIds}
+              className="w-[210px]"
+            />
+            {showProductFilter ? (
+              <HeaderCheckboxSelect
+                label="Product"
+                options={HEADER_PRODUCT_OPTIONS}
+                selectedIds={selectedProductIds}
+                onSelectedIdsChange={setSelectedProductIds}
+                className="w-[210px]"
+              />
+            ) : null}
+          </>
+        ) : isPortfolioView ? (
+          <>
+            <BrandCheckboxSelect />
+            <PortfolioScopeSelect />
+          </>
+        ) : (
           <LabeledSelect
             label="Dealership"
             value={partnerId}
             onValueChange={handlePartnerChange}
-            options={
-              PROTOTYPE_MODE
-                ? partnerOptions.filter((option) => option.value === partnerId)
-                : partnerOptions
-            }
+            options={partnerOptions}
             placeholder="Select dealership"
-            disabled={PROTOTYPE_MODE || partnerOptions.length === 0}
-            searchable={!PROTOTYPE_MODE}
+            disabled={partnerOptions.length === 0}
+            searchable
             searchPlaceholder="Search dealership"
-            className={PROTOTYPE_MODE ? 'cursor-default disabled:opacity-100' : undefined}
           />
         )}
-        {persona === 'kam' || (persona === 'super' && superView === 'portfolio') ? <PortfolioScopeSelect /> : null}
         {PROTOTYPE_MODE ? <ClaimNotifications /> : null}
       </div>
     </header>

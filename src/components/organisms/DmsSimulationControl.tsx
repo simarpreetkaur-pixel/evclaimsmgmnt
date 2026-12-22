@@ -109,6 +109,24 @@ export function DmsSimulationControl() {
             stories={EDGE_CASES}
             onOpen={openStory}
           />
+          <StoryGroup
+            title="Access view (Do not refer)"
+            description="Brainstorm view for ACKO user & dealership onboarding."
+            stories={[
+              {
+                id: 'access-sandbox',
+                title: 'Onboard user & assign dealership',
+                story:
+                  'Assign an email ID to a dealership, create a new dealership if missing, and pick partners and products/covers.',
+              },
+            ]}
+            onOpen={() => {
+              setOpen(false);
+              router.push(
+                appendSourceQueryParam(`/${partner}/dashboard/access-sandbox`, '', source),
+              );
+            }}
+          />
         </SheetContent>
       </Sheet>
     </>

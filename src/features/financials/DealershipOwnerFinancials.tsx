@@ -18,8 +18,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePartnersQuery } from '@/lib/query/partnerConfig.queries';
+import { getHeaderDealershipName, useHeaderConfigStore } from '@/lib/store/headerConfig.store';
 import { usePartnerStore } from '@/lib/store/partner.store';
-import { getPrototypeFirstName } from '@/lib/prototype/session';
+import { getPrototypeFirstName, PROTOTYPE_MODE } from '@/lib/prototype/session';
 import {
   formatInr,
   formatInrCompact,
@@ -65,11 +66,13 @@ export function DealershipOwnerFinancials() {
   const firstName = userProfile?.email
     ? getPrototypeFirstName(userProfile.email)
     : userProfile?.firstName?.trim();
+  const selectedDealershipId = useHeaderConfigStore((state) => state.selectedDealershipId);
   const selectedPartner = partnersData?.partners.find((item) => item.id === (partner || partnerId));
-  const dealershipName =
-    selectedPartner?.display_name?.trim() ||
-    selectedPartner?.displayName?.trim() ||
-    'this dealership';
+  const dealershipName = PROTOTYPE_MODE
+    ? getHeaderDealershipName(selectedDealershipId)
+    : selectedPartner?.display_name?.trim() ||
+      selectedPartner?.displayName?.trim() ||
+      'this dealership';
   const [period, setPeriod] = useState<OwnerPeriod>('this-month');
   const [range, setRange] = useState<DateRange>({ from: undefined });
   const [moneyFilter, setMoneyFilter] = useState<MoneyFilter>('all');

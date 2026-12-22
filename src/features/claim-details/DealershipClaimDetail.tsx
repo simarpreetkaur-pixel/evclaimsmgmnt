@@ -22,6 +22,8 @@ import { Input } from '@/components/ui/input';
 import { stageAfterDealerAction, useClaimStageStore } from '@/lib/prototype/claimStages';
 import { useClaimNotifications, useClaimNotificationStore } from '@/lib/prototype/claimNotifications';
 import { PROTOTYPE_DEALERSHIPS } from '@/lib/prototype/dealerships';
+import { PROTOTYPE_MODE } from '@/lib/prototype/session';
+import { getHeaderDealershipName, useHeaderConfigStore } from '@/lib/store/headerConfig.store';
 import {
   Dialog,
   DialogContent,
@@ -1367,6 +1369,7 @@ function LockedClaimField({
 
 export default function DealershipClaimDetail() {
   const { partner } = useParams<{ partner: string }>();
+  const selectedDealershipId = useHeaderConfigStore((state) => state.selectedDealershipId);
   const searchParams = useSearchParams();
   const caseId = searchParams.get('case');
   const [caseRetried, setCaseRetried] = useState(false);
@@ -1612,8 +1615,9 @@ export default function DealershipClaimDetail() {
     { label: 'Plan', value: 'Battery extended warranty' },
     { label: 'Coverage', value: 'Battery' },
   ];
-  const dealershipName =
-    PROTOTYPE_DEALERSHIPS.find((dealership) => dealership.id === partner)?.display_name ?? 'Dealership';
+  const dealershipName = PROTOTYPE_MODE
+    ? getHeaderDealershipName(selectedDealershipId)
+    : PROTOTYPE_DEALERSHIPS.find((dealership) => dealership.id === partner)?.display_name ?? 'Dealership';
   const notes: NoteStep[] = [
     ...claimConversation(claim, story).map((message) => ({
       ...message,

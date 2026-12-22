@@ -22,8 +22,14 @@ import {
 import { useDataSource } from '@/lib/hooks/useDataSourceUrlState';
 import type { DataSource } from '@/lib/constants/global.constants';
 import { useClaimStageStore } from '@/lib/prototype/claimStages';
-import { getPrototypeFirstName } from '@/lib/prototype/session';
+import { getPrototypeFirstName, PROTOTYPE_MODE } from '@/lib/prototype/session';
 import { usePartnersQuery } from '@/lib/query/partnerConfig.queries';
+import {
+  getHeaderConfigMetrics,
+  getHeaderDealershipName,
+  rotateAndSlice,
+  useHeaderConfigStore,
+} from '@/lib/store/headerConfig.store';
 import { usePartnerStore } from '@/lib/store/partner.store';
 import { useUserProfileStore } from '@/lib/store/userProfile.store';
 import { appendSourceQueryParam } from '@/lib/utils/dataSource.utils';
@@ -94,19 +100,31 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
   const firstName = userProfile?.email
     ? getPrototypeFirstName(userProfile.email)
     : userProfile?.firstName?.trim();
+  const selectedDealershipId = useHeaderConfigStore((state) => state.selectedDealershipId);
+  const selectedPartnerIds = useHeaderConfigStore((state) => state.selectedPartnerIds);
+  const selectedProductIds = useHeaderConfigStore((state) => state.selectedProductIds);
+  const headerMetrics = getHeaderConfigMetrics(
+    selectedDealershipId,
+    selectedPartnerIds,
+    selectedProductIds,
+  );
   const selectedPartner = partnersData?.partners.find((item) => item.id === (partner || partnerId));
-  const dealershipName =
-    selectedPartner?.display_name?.trim() ||
-    selectedPartner?.displayName?.trim() ||
-    'Ather Indiranagar';
+  const dealershipName = PROTOTYPE_MODE
+    ? getHeaderDealershipName(selectedDealershipId)
+    : selectedPartner?.display_name?.trim() ||
+      selectedPartner?.displayName?.trim() ||
+      'Ather Indiranagar';
   const raiseClaimHref = appendSourceQueryParam(`/${partner}/dashboard/create-claim`, '', currentSource);
   const financialsHref = appendSourceQueryParam(`/${partner}/dashboard/financials`, '', currentSource);
   const showRaise = variant !== 'owner';
   const showUploads = variant !== 'owner';
   const showPerformance = variant !== 'ops';
   const showQueries = variant !== 'ops';
+  const scopedUploadActions = PROTOTYPE_MODE
+    ? rotateAndSlice(UPLOAD_ACTIONS, headerMetrics.rotation, headerMetrics.waitingLimit)
+    : UPLOAD_ACTIONS;
   const actions = [
-    ...(showUploads ? UPLOAD_ACTIONS : []),
+    ...(showUploads ? scopedUploadActions : []),
     ...(showQueries ? QUERY_ACTIONS : []),
   ].filter((item) => {
     const stage = stages[item.id];
@@ -121,6 +139,7 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
     documents: actions.filter((item) => item.group === 'documents').length,
     invoices: actions.filter((item) => item.group === 'invoices').length,
   };
+  const waitingBreakdown = `${actionCounts.documents} ${actionCounts.documents === 1 ? 'document' : 'documents'} · ${actionCounts.invoices} ${actionCounts.invoices === 1 ? 'invoice' : 'invoices'}`;
 
   return (
     <div className={PAGE_LAYOUT_CLASS}>
@@ -142,21 +161,21 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
 
       {variant === 'ops' ? (
         <div className="grid gap-4 md:grid-cols-3">
-          <MetricCard label="Ongoing claims" value="14" detail={'\u00A0'} />
-          <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="accent" />
-          <MetricCard label="Payment pending" value="3" detail={'\u00A0'} />
+          <MetricCard label="Ongoing claims" value={String(headerMetrics.ongoingClaims)} detail={'\u00A0'} />
+          <MetricCard label="Waiting on you" value={String(actionCounts.all)} detail={waitingBreakdown} tone="accent" />
+          <MetricCard label="Payment pending" value={String(headerMetrics.paymentPending)} detail={'\u00A0'} />
         </div>
       ) : null}
 
       {variant === 'super' ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
-            <MetricCard label="Waiting on you" value="5" detail="3 documents · 2 invoices" tone="danger" />
-            <MetricCard label="Payment pending" value="3" detail="ACKO to pay" />
+            <MetricCard label="Ongoing claims" value={String(headerMetrics.ongoingClaims)} detail="Open right now" />
+            <MetricCard label="Waiting on you" value={String(actionCounts.all)} detail={waitingBreakdown} tone="danger" />
+            <MetricCard label="Payment pending" value={String(headerMetrics.paymentPending)} detail="ACKO to pay" />
             <MetricCard
               label="Claims raised"
-              value="38"
+              value={String(headerMetrics.claimsRaised)}
               detail={
                 <>
                   This month · on track to beat Oct <span className="text-emerald-600">(12)</span>
@@ -165,8 +184,8 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
             />
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
-            <MetricCard label="Approval rate" value="87%" detail="↑ 2 pts vs last month" tone="good" />
-            <MetricCard label="Avg. days to payment" value="9 days" detail="↓ 1 day vs last month" tone="good" />
+            <MetricCard label="Approval rate" value={`${headerMetrics.approvalRate}%`} detail="↑ 2 pts vs last month" tone="good" />
+            <MetricCard label="Avg. days to payment" value={`${headerMetrics.avgDays} days`} detail="↓ 1 day vs last month" tone="good" />
             <WalletCard href={financialsHref} />
           </div>
         </>
@@ -175,18 +194,18 @@ export function PersonaOverview({ variant, toolbar }: { variant: OverviewVariant
       {variant === 'owner' ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="Ongoing claims" value="14" detail="Open right now" />
+            <MetricCard label="Ongoing claims" value={String(headerMetrics.ongoingClaims)} detail="Open right now" />
             <MetricCard
               label="Claims raised"
-              value="38"
+              value={String(headerMetrics.claimsRaised)}
               detail={
                 <>
                   This month · on track to beat Oct <span className="text-emerald-600">(12)</span>
                 </>
               }
             />
-            <MetricCard label="Approval rate" value="87%" detail="↑ 2 pts vs last month" tone="good" />
-            <MetricCard label="Avg. days to payment" value="9 days" detail="↓ 1 day vs last month" tone="good" />
+            <MetricCard label="Approval rate" value={`${headerMetrics.approvalRate}%`} detail="↑ 2 pts vs last month" tone="good" />
+            <MetricCard label="Avg. days to payment" value={`${headerMetrics.avgDays} days`} detail="↓ 1 day vs last month" tone="good" />
           </div>
           <WalletCard href={financialsHref} hug />
         </>
